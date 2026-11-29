@@ -101,12 +101,38 @@ function renderExplore(mapMode = false) {
 
   const sheet = $("#explore-sheet");
   $("#sheet-grip").addEventListener("click", () => { location.hash = "#/"; });
-  // Swipe the docked search bar up to bring the list back
-  let startY = null;
-  sheet.addEventListener("touchstart", (e) => { startY = Explore.mapMode ? e.touches[0].clientY : null; }, { passive: true });
-  sheet.addEventListener("touchend", (e) => {
-    if (startY != null && startY - e.changedTouches[0].clientY > 30) location.hash = "#/";
-    startY = null;
+  // On the map, the docked list follows your finger: drag it up to the top to get the list back
+  // (sideways drags are left alone so the activity bar can still scroll)
+  let start = null, dy = 0, dragging = false, startTime = 0;
+  const docked = (px) => `translateY(max(0px, calc(100% - var(--nav-space) - var(--peek) - ${px}px)))`;
+  sheet.addEventListener("touchstart", (e) => {
+    if (!Explore.mapMode) { start = null; return; }
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    dy = 0; dragging = false; startTime = Date.now();
+  }, { passive: true });
+  sheet.addEventListener("touchmove", (e) => {
+    if (!start) return;
+    const dx = e.touches[0].clientX - start.x;
+    dy = start.y - e.touches[0].clientY; // positive = up
+    if (!dragging) {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) { start = null; return; } // sideways: let the activity bar scroll
+      if (Math.abs(dy) < 8) return;
+      dragging = true;
+      sheet.classList.add("dragging");
+    }
+    if (e.cancelable) e.preventDefault();
+    sheet.style.transition = "none";
+    sheet.style.transform = docked(Math.max(0, dy));
+  }, { passive: false });
+  sheet.addEventListener("touchend", () => {
+    if (!dragging) { start = null; return; }
+    const fast = dy / Math.max(1, Date.now() - startTime) > 0.5;
+    const toTop = dy > window.innerHeight * 0.25 || (fast && dy > 40);
+    sheet.style.transition = "";
+    sheet.style.transform = "";
+    sheet.classList.remove("dragging");
+    if (toTop) { Explore.listScroll = 0; setExploreMode(false); location.hash = "#/"; } // carries on up to the top, Explore lights up
+    start = null; dragging = false;
   });
   // Typing a search brings the list back up, so the keyboard doesn't cover the docked bar
   $("#search").addEventListener("focus", () => { if (Explore.mapMode) location.hash = "#/"; });

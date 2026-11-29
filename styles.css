@@ -372,6 +372,8 @@ body.explore-map .sheet-grip { height: 24px; }
 /* While the map shows, only the search bar and activity bar are visible in the docked list */
 .explore-sheet > :not(.sheet-grip):not(.search-wrap):not(.type-row) { transition: opacity 300ms var(--ease); }
 body.explore-map .explore-sheet > :not(.sheet-grip):not(.search-wrap):not(.type-row) { opacity: 0; pointer-events: none; }
+/* While it's being dragged up, show the list underneath */
+body.explore-map .explore-sheet.dragging > :not(.sheet-grip):not(.search-wrap):not(.type-row) { opacity: 1; transition: none; }
 .map-locate {
   position: absolute; right: 16px; bottom: calc(var(--nav-space) + var(--peek) + 16px); z-index: 2;
   width: 48px; height: 48px; display: grid; place-items: center; padding: 0;

@@ -14,6 +14,7 @@ const Store = (() => {
     visits: [],            // [{ id: activity id, date: ISO string }]
     checklists: {},        // { activityId: [ticked item indexes] }
     suggestions: [],       // places this parent has suggested
+    explore: null,         // Explore choices (type, sort, filters), kept until the parent clears them
   });
 
   function load() {

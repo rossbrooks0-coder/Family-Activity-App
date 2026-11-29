@@ -8,21 +8,33 @@ const Explore = {
   mapMode: false,  // true when the list is slid down to show the map
   f: null,
   reset() {
-    this.f = { age: "any", time: "any", distance: "any", facilities: [], free: false, rainy: false };
+    // maxMins / maxDist: null means any
+    this.f = { age: "any", maxMins: null, maxDist: null, facilities: [], highlights: [], free: false, rainy: false };
   },
   activeCount() {
     const f = this.f;
-    return f.facilities.length + (f.age !== "any") + (f.time !== "any") + (f.distance !== "any") + f.free + f.rainy;
+    return f.facilities.length + f.highlights.length + (f.age !== "any") + (f.maxMins != null) + (f.maxDist != null) + f.free + f.rainy;
+  },
+  // Choices are kept on the phone, so they stay until the parent clears them
+  save() {
+    Store.update((s) => { s.explore = { type: this.type, sort: this.sort, f: this.f }; });
+  },
+  load() {
+    this.reset();
+    const saved = Store.s.explore;
+    if (!saved) return;
+    if (saved.type === "All" || TYPES[saved.type]) this.type = saved.type;
+    if (saved.sort) this.sort = saved.sort;
+    if (saved.f) this.f = { ...this.f, ...saved.f };
   },
 };
-Explore.reset();
+Explore.load();
 
-const TIME_OPTIONS = [
-  { value: "any", label: "Any" },
-  { value: "short", label: "Under 1 hr" },
-  { value: "medium", label: "1–2 hrs" },
-  { value: "long", label: "2 hrs +" },
-];
+// Slider stops for the Filters panel (the last stop means "any")
+const TIME_STOPS = [30, 45, 60, 90, 120, 180, null];
+const DIST_STOPS = [1, 2, 5, 10, 15, 20, 30, 50, null];
+const timeLabel = (m) => (m == null ? "Any length" : m < 60 ? `Up to ${m} mins` : `Up to ${m / 60 === Math.floor(m / 60) ? m / 60 : (m / 60).toFixed(1)} hr${m > 60 ? "s" : ""}`);
+const distLabel = (d) => (d == null ? "Any distance" : `Within ${d} ${Store.s.units === "miles" ? (d === 1 ? "mile" : "miles") : "km"}`);
 const SORT_OPTIONS = [
   { value: "best",     label: "Suits my kids", icon: "users" },
   { value: "nearest",  label: "Closest",       icon: "map-pin" },
@@ -44,14 +56,13 @@ function exploreResults() {
       const g = AGE_GROUPS.find((x) => x.id === f.age);
       if (a.ageMax < g.min || a.ageMin > g.max) return false;
     }
-    if (f.time === "short" && a.durationMins >= 60) return false;
-    if (f.time === "medium" && (a.durationMins < 60 || a.durationMins > 120)) return false;
-    if (f.time === "long" && a.durationMins < 120) return false;
-    if (f.distance !== "any") {
+    if (f.maxMins != null && a.durationMins > f.maxMins) return false;
+    if (f.maxDist != null) {
       const km = distanceKm(a);
-      if (km != null && km > unitToKm(Number(f.distance))) return false;
+      if (km != null && km > unitToKm(f.maxDist)) return false;
     }
     if (f.facilities.some((x) => !a.facilities.includes(x))) return false;
+    if (f.highlights.some((x) => !(a.features || []).includes(x))) return false;
     if (f.free && !a.free) return false;
     if (f.rainy && !a.rainy) return false;
     return true;
@@ -79,19 +90,17 @@ function renderExplore(mapMode = false) {
         <div class="search-wrap">
           <span class="search-icon">${icon("search", 18)}</span>
           <input id="search" class="input search" type="search" placeholder="Search" value="${esc(Explore.q)}" autocomplete="off" enterkeyhint="search" aria-label="Search" />
-          <button class="search-filter" id="open-filters" aria-label="Filters">${icon("list-filter", 20)}<span id="filter-count" class="count-badge"></span></button>
+          <button class="search-filter" id="open-filters" aria-label="Filters">${icon("list-filter", 20)}</button>
         </div>
         ${typeRowHTML(Explore.type)}
         <div id="result-line"></div>
         <div id="results" aria-live="polite"></div>
-      </section>
-      <button class="map-toggle" id="to-map">${icon("map", 20)}Map</button>`,
+      </section>`,
   });
   document.body.classList.add("explore-mode");
   bindMapLayer();
 
   const sheet = $("#explore-sheet");
-  $("#to-map").addEventListener("click", () => { location.hash = "#/map"; });
   $("#sheet-grip").addEventListener("click", () => { location.hash = "#/"; });
   // Swipe the docked search bar up to bring the list back
   let startY = null;
@@ -150,8 +159,9 @@ function drawResults() {
   const n = Explore.activeCount();
   const sort = SORT_OPTIONS.find((o) => o.value === Explore.sort);
   const noun = Explore.type === "All" ? (list.length === 1 ? "place" : "places") : (list.length === 1 ? Explore.type : pluralType(Explore.type)).toLowerCase();
-  $("#filter-count").textContent = n ? String(n) : "";
   $("#open-filters").classList.toggle("on", n > 0);
+  $("#open-filters").setAttribute("aria-label", n ? `Filters (${n} on)` : "Filters");
+  Explore.save();
   $("#result-line").innerHTML = `
     <div class="result-line">
       <span class="result-count">${list.length} ${noun}${n ? ` · <button class="btn-link inline" id="clear-filters">Clear filters</button>` : ""}</span>
@@ -186,21 +196,45 @@ function openSort() {
 }
 
 // ---------- Filters panel ----------
+// A slider that steps through a list of values; the last stop means "any"
+function sliderHTML(name, title, stops, value, label, disabled = false) {
+  const i = stops.indexOf(value) === -1 ? stops.length - 1 : stops.indexOf(value);
+  return `
+    <div class="slider-field${disabled ? " disabled" : ""}">
+      <div class="slider-head"><h3 class="field-label">${title}</h3><span class="slider-value" id="${name}-value">${label(stops[i])}</span></div>
+      <input type="range" class="slider" id="${name}" min="0" max="${stops.length - 1}" step="1" value="${i}" ${disabled ? "disabled" : ""} aria-label="${title}" />
+    </div>`;
+}
+function bindSlider(root, name, stops, label) {
+  const input = $("#" + name, root);
+  const paint = () => {
+    $("#" + name + "-value", root).textContent = label(stops[input.value]);
+    input.style.setProperty("--fill", `${(input.value / input.max) * 100}%`);
+  };
+  input.addEventListener("input", paint);
+  paint();
+  return () => stops[input.value];
+}
+
 function openFilters() {
   const f = Explore.f;
-  const unit = Store.s.units === "miles" ? "miles" : "km";
   const hasRef = !!refPoint();
+  const activities = [{ value: "All", label: "Any", icon: "layout-grid" }, ...Object.keys(TYPES).map((t) => ({ value: t, label: pluralType(t), icon: TYPES[t] }))];
+  const highlights = Object.entries(HIGHLIGHTS).map(([value, h]) => ({ value, label: h.label, icon: h.icon }));
   const body = `
+    <h3 class="field-label">Activity</h3>
+    ${chipGroup("type", activities, [Explore.type], { multi: false })}
+
+    <h3 class="field-label">Highlights</h3>
+    ${chipGroup("highlights", highlights, f.highlights)}
+
     <h3 class="field-label">Suitable for age</h3>
     ${chipGroup("age", AGE_GROUPS.map((g) => ({ value: g.id, label: g.label })), [f.age], { multi: false })}
 
-    <h3 class="field-label">How long</h3>
-    ${chipGroup("time", TIME_OPTIONS, [f.time], { multi: false })}
+    ${sliderHTML("time", "How long", TIME_STOPS, f.maxMins, timeLabel)}
 
-    <h3 class="field-label">Distance</h3>
-    ${hasRef
-      ? chipGroup("distance", [{ value: "any", label: "Any" }, ...[5, 10, 25, 50].map((d) => ({ value: String(d), label: `Within ${d} ${unit}` }))], [f.distance], { multi: false })
-      : `<p class="muted small-text">Turn on your location in Profile to filter by distance</p>`}
+    ${sliderHTML("dist", "Distance", DIST_STOPS, hasRef ? f.maxDist : null, distLabel, !hasRef)}
+    ${hasRef ? "" : `<p class="muted small-text">Turn on your location in Profile to filter by distance</p>`}
 
     <h3 class="field-label">Facilities</h3>
     ${chipGroup("facilities", facilityOptions(), f.facilities)}
@@ -215,19 +249,37 @@ function openFilters() {
 
   openSheet("Filters", body, (sheet) => {
     bindChipGroups(sheet);
-    $("#f-reset", sheet).addEventListener("click", () => { Explore.reset(); closeSheet(); drawResults(); });
+    const time = bindSlider(sheet, "time", TIME_STOPS, timeLabel);
+    const dist = bindSlider(sheet, "dist", DIST_STOPS, distLabel);
+    $("#f-reset", sheet).addEventListener("click", () => {
+      Explore.reset();
+      Explore.type = "All";
+      closeSheet();
+      syncTypeBar();
+      drawResults();
+    });
     $("#f-apply", sheet).addEventListener("click", () => {
       const other = chipValues(sheet, "other");
+      Explore.type = chipValues(sheet, "type")[0] || "All";
       Explore.f = {
         age: chipValues(sheet, "age")[0] || "any",
-        time: chipValues(sheet, "time")[0] || "any",
-        distance: hasRef ? chipValues(sheet, "distance")[0] || "any" : "any",
+        maxMins: time(),
+        maxDist: hasRef ? dist() : null,
         facilities: chipValues(sheet, "facilities"),
+        highlights: chipValues(sheet, "highlights"),
         free: other.includes("free"),
         rainy: other.includes("rainy"),
       };
       closeSheet();
+      syncTypeBar();
       drawResults();
     });
   });
+}
+
+// Keep the activity bar in step when the type is changed from the Filters panel
+function syncTypeBar() {
+  $$(".type-row [data-type]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.type === Explore.type));
+  const on = $(".type-row [aria-pressed='true']");
+  if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
 }

@@ -20,6 +20,17 @@ const FACILITIES = {
 // Order facilities appear as tags on cards
 const TAG_PRIORITY = ["pushchair", "toilets", "babyChanging", "cafe", "playground", "dogs", "accessible", "parking", "picnic"];
 
+// Highlights a place can have (used in the Filters panel)
+const HIGHLIGHTS = {
+  waterfalls: { label: "Waterfalls",     icon: "droplets" },
+  fairy:      { label: "Fairy trail",    icon: "sparkles" },
+  forests:    { label: "Forests",        icon: "trees" },
+  gruffalo:   { label: "Gruffalo trail", icon: "paw-print" },
+  streams:    { label: "Streams",        icon: "waves" },
+  wildlife:   { label: "Wildlife",       icon: "bird" },
+  farm:       { label: "Farm animals",   icon: "rabbit" },
+};
+
 // Types of activity, with the line icon for each
 const TYPES = {
   Walk:   "footprints",
@@ -71,6 +82,7 @@ const ACTIVITIES = [
     bring: ["Wellies (it can get muddy)", "Snacks for the picnic benches", "Sticks for pooh sticks!"],
     description: "A gentle loop through old oak and birch woodland with wide paths. Look out for carved wooden animals hidden along the way and a little burn that's perfect for pooh sticks.",
     highlights: ["Hidden wooden animal carvings", "Burn with a little footbridge", "Picnic benches at the halfway point"],
+    features: ["forests", "streams", "gruffalo"],
     reviews: [
       { name: "Emma", family: "Mum of 2 (3 & 6)", rating: 5, text: "Kids loved spotting the carvings. Pushchair was fine the whole way round.", date: "Oct 2026" },
       { name: "Callum", family: "Dad of 1 (18 months)", rating: 4, text: "Lovely walk, toilets at the car park were a lifesaver. Muddy after rain.", date: "Sep 2026" },
@@ -97,6 +109,7 @@ const ACTIVITIES = [
     bring: ["Scooter or balance bike", "Change of clothes for the splash area (summer)", "Bread-free duck food"],
     description: "A big, friendly city park with a fenced toddler playground, an adventure play area for older children and a café that does a great hot chocolate.",
     highlights: ["Fenced toddler zone", "Zip wire for older kids", "Duck pond"],
+    features: ["wildlife"],
     reviews: [
       { name: "Priya", family: "Mum of 2 (1 & 4)", rating: 5, text: "Our go-to. Fenced area means I can actually drink my coffee!", date: "Nov 2026" },
       { name: "Lewis", family: "Grandad of 3", rating: 4, text: "Good café, clean changing room. Gets busy on Saturdays.", date: "Aug 2026" },
@@ -123,6 +136,7 @@ const ACTIVITIES = [
     bring: ["Scooter or balance bike", "Binoculars for the bird hide", "Warm layers – it's breezy by the water"],
     description: "A flat tarmac path all the way round a small loch. Ideal for scooters, balance bikes and pushchairs, with plenty of ducks and swans to spot.",
     highlights: ["Smooth path for wheels", "Bird-watching hide", "Ice cream van in summer"],
+    features: ["wildlife"],
     reviews: [
       { name: "Fiona", family: "Mum of 1 (5)", rating: 5, text: "Perfect for learning to ride a bike. Flat the whole way.", date: "Jul 2026" },
     ],
@@ -148,6 +162,7 @@ const ACTIVITIES = [
     bring: ["Good shoes or boots", "Water and snacks for the top", "Waterproofs – weather changes fast"],
     description: "A rewarding climb for older kids with a huge view over the city at the top. Some steep, rocky sections, so leave the pushchair at home.",
     highlights: ["Views over the city and the Forth", "Trig point to 'conquer'", "Den-building area in the woods"],
+    features: ["forests"],
     reviews: [
       { name: "Hamish", family: "Dad of 2 (7 & 10)", rating: 5, text: "The kids felt like real mountaineers. Windy at the top!", date: "Sep 2026" },
       { name: "Aisha", family: "Mum of 3", rating: 4, text: "Too steep for our 4-year-old but the older two loved it.", date: "Jun 2026" },
@@ -174,6 +189,7 @@ const ACTIVITIES = [
     bring: ["Light layers – it's warm in the tropical house", "Camera for the giant lily pads"],
     description: "Warm glasshouses full of tropical plants, cacti and a pond with giant lily pads. A brilliant rainy-day option with a garden trail outside for drier days.",
     highlights: ["Tropical glasshouse", "Giant lily pads", "Kids' activity trail sheet"],
+    features: [],
     reviews: [
       { name: "Sophie", family: "Mum of 1 (2)", rating: 5, text: "Saved us on a soggy Saturday. Toddler loved the fish pond.", date: "Oct 2026" },
     ],
@@ -199,6 +215,7 @@ const ACTIVITIES = [
     bring: ["Bucket and spade", "Towel and spare clothes", "Sun cream and hats", "Net for rock pooling"],
     description: "A sandy bay with calm water, rock pools at each end and a coastal path with views across the Forth. A summer favourite for families.",
     highlights: ["Rock pooling", "Calm, shallow water", "Coastal path to the harbour"],
+    features: ["wildlife"],
     reviews: [
       { name: "Rachel", family: "Mum of 2 (4 & 8)", rating: 5, text: "Found crabs and starfish in the rock pools. Get there early!", date: "Jul 2026" },
       { name: "Tom", family: "Dad of 1 (9 months)", rating: 4, text: "Took the carrier for the beach and it was ideal.", date: "Aug 2026" },
@@ -225,6 +242,7 @@ const ACTIVITIES = [
     bring: ["Wellies", "Hand wipes", "Coins for animal feed"],
     description: "Meet goats, lambs, pigs and ponies, then burn off energy in the big indoor barn play area. Feeding times are a highlight for little ones.",
     highlights: ["Animal feeding times", "Indoor barn play area", "Tractor rides at weekends"],
+    features: ["farm"],
     reviews: [
       { name: "Kirsty", family: "Mum of 3 (1, 3 & 6)", rating: 5, text: "A whole day out. The indoor barn is great when it rains.", date: "Nov 2026" },
     ],
@@ -250,6 +268,7 @@ const ACTIVITIES = [
     bring: ["Binoculars", "Warm hats and gloves in winter", "A squirrel spotter sheet (at the car park)"],
     description: "A magical walk through Caledonian pine forest where you have a good chance of seeing red squirrels at the feeding station.",
     highlights: ["Red squirrel feeding station", "Giant 'granny' pine tree", "Frosty forest walks in winter"],
+    features: ["forests", "wildlife"],
     reviews: [
       { name: "Morag", family: "Mum of 2 (2 & 5)", rating: 5, text: "Saw 4 red squirrels! The kids were beside themselves.", date: "Oct 2026" },
     ],
@@ -275,6 +294,7 @@ const ACTIVITIES = [
     bring: ["A notebook to write to the fairies", "Wellies"],
     description: "Pretty walled gardens leading to a woodland glen full of tiny fairy doors. Children can leave notes for the fairies in the post box.",
     highlights: ["Fairy doors to find", "Fairy post box", "Walled flower garden"],
+    features: ["fairy", "forests"],
     reviews: [
       { name: "Jenny", family: "Mum of 1 (4)", rating: 5, text: "My daughter is still talking about the fairy doors.", date: "Aug 2026" },
     ],
@@ -300,6 +320,7 @@ const ACTIVITIES = [
     bring: ["Grippy shoes", "Waterproofs", "Snacks"],
     description: "A woodland walk up a mossy gorge to a thundering waterfall, with wooden bridges and viewing platforms. Best after a bit of rain!",
     highlights: ["Big waterfall viewpoint", "Wooden bridges", "Mossy 'fairy tale' woods"],
+    features: ["waterfalls", "forests", "streams"],
     reviews: [
       { name: "Ross", family: "Dad of 2 (6 & 9)", rating: 5, text: "Spectacular after rain. Lots of steps so not for pushchairs.", date: "Sep 2026" },
     ],
@@ -325,6 +346,7 @@ const ACTIVITIES = [
     bring: ["Binoculars", "Warm jacket", "Tide times (check before you go)"],
     description: "A short shore walk to one of the best places in Scotland to spot wild dolphins playing close to the beach.",
     highlights: ["Dolphin spotting", "Lighthouse", "Pebble beach for stone skimming"],
+    features: ["wildlife"],
     reviews: [
       { name: "Eilidh", family: "Mum of 2 (5 & 8)", rating: 5, text: "Saw dolphins leaping! Check the tides first.", date: "Jun 2026" },
     ],
@@ -350,6 +372,7 @@ const ACTIVITIES = [
     bring: ["A pencil for the activity posts", "Scooter"],
     description: "A riverside path with interactive nature posts – spin, lift and spot your way along the trail – finishing at a playground and café.",
     highlights: ["Interactive nature posts", "Riverside playground", "Otter spotting (if you're lucky!)"],
+    features: ["streams", "wildlife"],
     reviews: [
       { name: "Gemma", family: "Mum of 1 (3)", rating: 4, text: "Short and sweet, perfect for little legs.", date: "Oct 2026" },
     ],
@@ -375,6 +398,7 @@ const ACTIVITIES = [
     bring: ["Stones for skimming", "Midge spray (summer)", "A flask and snacks"],
     description: "A quiet path along the loch shore with pebbly beaches for stone skimming and views across to the hills. Plenty of spots to stop for a picnic by the water.",
     highlights: ["Pebble beaches for skimming", "Picnic spots by the water", "Herons and ducks to spot"],
+    features: ["wildlife"],
     reviews: [
       { name: "Fiona", family: "Mum of 2 (4 & 7)", rating: 5, text: "The kids spent an hour skimming stones. Lovely and peaceful.", date: "Sep 2026" },
     ],
@@ -400,6 +424,7 @@ const ACTIVITIES = [
     bring: ["Scooter or balance bike", "Bird food for the swans (no bread!)"],
     description: "A flat loop around a town loch with swans, geese and coots everywhere. Short enough for little legs, with a café in town for afterwards.",
     highlights: ["Swans and geese up close", "Flat loop for scooters", "Café nearby"],
+    features: ["wildlife"],
     reviews: [
       { name: "Ross", family: "Dad of 1 (2)", rating: 4, text: "Easy loop with the pushchair, our wee one loved the swans.", date: "Oct 2026" },
     ],

@@ -128,7 +128,7 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
   transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
 }
 .chip .ic { color: var(--muted); }
-.chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--surface); }
+.chip[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); font-weight: 600; }
 .chip[aria-pressed="true"] .ic { color: inherit; }
 
 .type-row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px; margin: 0 -16px; scroll-padding-inline: 16px; scrollbar-width: none; }

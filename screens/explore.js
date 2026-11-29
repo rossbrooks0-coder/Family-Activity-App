@@ -4,6 +4,8 @@ const Explore = {
   type: "All",
   sort: "best",
   typeScroll: 0,
+  listScroll: 0,   // where the list was scrolled to before showing the map
+  mapMode: false,  // true when the list is slid down to show the map
   f: null,
   reset() {
     this.f = { age: "any", time: "any", distance: "any", facilities: [], free: false, rainy: false };
@@ -65,19 +67,41 @@ function exploreResults() {
   return list.sort(sorters[sort]);
 }
 
-function renderExplore() {
+// Explore is a list sitting on top of a map. Tapping "Map" slides the list down
+// until only its search bar shows, just above the bottom bar (#/map).
+function renderExplore(mapMode = false) {
   UI.screen({
-    tab: "explore",
+    tab: mapMode ? "map" : "explore",
     html: `
-      <div class="search-wrap">
-        <span class="search-icon">${icon("search", 18)}</span>
-        <input id="search" class="input search" type="search" placeholder="Search" value="${esc(Explore.q)}" autocomplete="off" enterkeyhint="search" aria-label="Search" />
-        <button class="search-filter" id="open-filters" aria-label="Filters">${icon("list-filter", 20)}<span id="filter-count" class="count-badge"></span></button>
-      </div>
-      ${typeRowHTML(Explore.type)}
-      <div id="result-line"></div>
-      <div id="results" aria-live="polite"></div>`,
+      ${mapLayerHTML()}
+      <section class="explore-sheet" id="explore-sheet">
+        <button class="sheet-grip" id="sheet-grip" aria-label="Show list" tabindex="-1"><span></span></button>
+        <div class="search-wrap">
+          <span class="search-icon">${icon("search", 18)}</span>
+          <input id="search" class="input search" type="search" placeholder="Search" value="${esc(Explore.q)}" autocomplete="off" enterkeyhint="search" aria-label="Search" />
+          <button class="search-filter" id="open-filters" aria-label="Filters">${icon("list-filter", 20)}<span id="filter-count" class="count-badge"></span></button>
+        </div>
+        ${typeRowHTML(Explore.type)}
+        <div id="result-line"></div>
+        <div id="results" aria-live="polite"></div>
+      </section>
+      <button class="map-toggle" id="to-map">${icon("map", 20)}Map</button>`,
   });
+  document.body.classList.add("explore-mode");
+  bindMapLayer();
+
+  const sheet = $("#explore-sheet");
+  $("#to-map").addEventListener("click", () => { location.hash = "#/map"; });
+  $("#sheet-grip").addEventListener("click", () => { location.hash = "#/"; });
+  // Swipe the docked search bar up to bring the list back
+  let startY = null;
+  sheet.addEventListener("touchstart", (e) => { startY = Explore.mapMode ? e.touches[0].clientY : null; }, { passive: true });
+  sheet.addEventListener("touchend", (e) => {
+    if (startY != null && startY - e.changedTouches[0].clientY > 30) location.hash = "#/";
+    startY = null;
+  });
+  // Typing a search brings the list back up, so the keyboard doesn't cover the docked bar
+  $("#search").addEventListener("focus", () => { if (Explore.mapMode) location.hash = "#/"; });
 
   $("#search").addEventListener("input", (e) => { Explore.q = e.target.value; drawResults(); });
   $("#search").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
@@ -93,6 +117,32 @@ function renderExplore() {
     drawResults();
   }));
   drawResults();
+  if (mapMode) {
+    sheet.scrollTop = 0;
+    setExploreMode(true, false);
+  } else {
+    Explore.mapMode = false;
+    sheet.scrollTop = Explore.listScroll;
+  }
+}
+
+// Slide the list down to show the map, or back up again
+function setExploreMode(map, animate = true) {
+  const sheet = $("#explore-sheet");
+  if (!sheet) return;
+  if (map === Explore.mapMode && animate) return;
+  if (map && !Explore.mapMode) Explore.listScroll = sheet.scrollTop;
+  Explore.mapMode = map;
+  document.body.classList.toggle("no-anim", !animate);
+  if (map) sheet.scrollTo({ top: 0 });
+  document.body.classList.toggle("explore-map", map);
+  UI.setTab(map ? "map" : "explore");
+  if (map) ensureMap();
+  else {
+    sheet.scrollTop = Explore.listScroll;
+    if (document.activeElement && document.activeElement.id !== "search") document.activeElement.blur();
+  }
+  if (!animate) requestAnimationFrame(() => document.body.classList.remove("no-anim"));
 }
 
 function drawResults() {
@@ -115,6 +165,7 @@ function drawResults() {
   box.innerHTML = list.length
     ? `<div class="card-list">${list.map((a) => cardHTML(a)).join("")}</div>`
     : emptyHTML("search", "No places match", "Try another type, remove a filter or search for something else.");
+  drawPins(list);
 }
 
 // ---------- Sort panel ----------

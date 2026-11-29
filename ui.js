@@ -16,17 +16,21 @@ const UI = {
     this.nav.hidden = !nav;
     document.body.classList.toggle("no-nav", !nav);
     document.body.classList.toggle("no-top", !top);
-    document.body.classList.remove("map-mode");
-    $$(".bottom-nav a").forEach((a) => {
-      const on = a.dataset.tab === tab;
-      a.classList.toggle("active", on);
-      on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-    });
+    document.body.classList.remove("explore-mode", "explore-map");
+    this.setTab(tab);
     this.app.classList.remove("enter");
     void this.app.offsetWidth; // restart the fade-in animation
     this.app.classList.add("enter");
     const back = $("#back", this.topbar);
     if (back) back.addEventListener("click", () => goBack(back.dataset.fallback || "#/"));
+  },
+
+  setTab(tab) {
+    $$(".bottom-nav a").forEach((a) => {
+      const on = a.dataset.tab === tab;
+      a.classList.toggle("active", on);
+      on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    });
   },
 
   title: (t) => `<h1>${t}</h1>`,
@@ -264,9 +268,8 @@ function refreshLocation() {
     const old = Store.s.coords;
     const movedKm = distanceKm({ lat: coords.lat, lng: coords.lng });
     Store.update((s) => { s.coords = coords; });
-    // Redraw lists that depend on distance if they've moved noticeably
-    const page = location.hash.replace(/^#\/?/, "").split("/")[0];
-    if (old && movedKm > 1 && (page === "" || page === "explore" || page === "map") && !$(".sheet-wrap")) route();
+    // Redraw the Explore list and map pins if they've moved noticeably
+    if (old && movedKm > 1 && $("#explore-sheet") && !$(".sheet-wrap")) drawResults();
   });
 }
 

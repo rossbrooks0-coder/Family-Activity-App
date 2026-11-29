@@ -18,11 +18,15 @@ function route() {
   // First visit: show the welcome screens
   if (!Store.s.onboarded && page === "") return renderWelcome(0);
 
+  // Moving between the Explore list and its map just slides the list, no redraw
+  const isExplore = page === "" || page === "explore" || page === "map";
+  if (isExplore && $("#explore-sheet")) { setExploreMode(page === "map"); return; }
+
   switch (page) {
     case "": renderExplore(); break;
     case "welcome": renderWelcome(0); break;
     case "explore": renderExplore(); break;
-    case "map": renderMap(); break;
+    case "map": renderExplore(true); break;
     case "activity": renderDetail(id); break;
     case "saved": renderSaved(["favourites", "lists", "been"].includes(id) ? id : "favourites"); break;
     case "list": renderList(id); break;

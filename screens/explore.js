@@ -25,6 +25,7 @@ const Explore = {
     if (saved.type === "All" || TYPES[saved.type]) this.type = saved.type;
     if (SORT_OPTIONS.some((o) => o.value === saved.sort)) this.sort = saved.sort;
     if (saved.f) this.f = { ...this.f, ...saved.f };
+    this.f.facilities = (this.f.facilities || []).filter((x) => x !== "playground"); // Playground is a highlight now
   },
 };
 
@@ -246,13 +247,12 @@ function openFilters() {
     ${hasRef ? "" : `<p class="muted small-text">Turn on your location in Profile to filter by distance</p>`}
 
     <h3 class="field-label">Facilities</h3>
-    ${chipGroup("facilities", facilityOptions(), f.facilities)}
+    ${chipGroup("facilities", facilityOptions().filter((o) => o.value !== "playground"), f.facilities)}
 
     <h3 class="field-label">Other</h3>
     ${chipGroup("other", [{ value: "free", label: "Free only" }, { value: "rainy", label: "Good on rainy days", icon: "cloud-rain" }], [f.free && "free", f.rainy && "rainy"].filter(Boolean))}
 
-    <div class="sheet-actions">
-      <button class="btn btn-secondary" id="f-reset">Reset</button>
+    <div class="sheet-actions single">
       <button class="btn btn-primary" id="f-apply">Show results</button>
     </div>`;
 
@@ -260,12 +260,22 @@ function openFilters() {
     bindChipGroups(sheet);
     const time = bindSlider(sheet, "time", TIME_STOPS, timeLabel);
     const dist = bindSlider(sheet, "dist", DIST_STOPS, distLabel);
-    $("#f-reset", sheet).addEventListener("click", () => {
+    // "Clear" sits where the X was, and only shows once something is picked
+    $(".sheet-head", sheet).insertAdjacentHTML("beforeend", `<button class="btn-link sheet-clear" id="f-clear" hidden>Clear</button>`);
+    const clearBtn = $("#f-clear", sheet);
+    clearBtn.addEventListener("click", () => {
+      // Put every control back to its default…
+      $$(".chip-wrap", sheet).forEach((g) => {
+        const single = g.dataset.multi !== "true";
+        $$(".chip", g).forEach((c, i) => c.setAttribute("aria-pressed", single && i === 0));
+      });
+      $$(".slider", sheet).forEach((r) => { r.value = r.max; r.dispatchEvent(new Event("input", { bubbles: true })); });
+      // …and clear the applied filters too
       Explore.reset();
       Explore.type = "All";
-      closeSheet();
       syncTypeBar();
       drawResults();
+      preview();
     });
     // What's picked in the panel right now (not applied until "See …" is tapped)
     const read = () => {
@@ -287,7 +297,9 @@ function openFilters() {
     const apply = $("#f-apply", sheet);
     const preview = () => {
       const { type, f } = read();
-      if (!Explore.activeCount(f) && type === "All") { apply.textContent = "Show results"; return; }
+      const any = Explore.activeCount(f) > 0 || type !== "All";
+      clearBtn.hidden = !any;
+      if (!any) { apply.textContent = "Show results"; return; }
       const count = exploreResults({ q: Explore.q, sort: Explore.sort, type, f }).length;
       const noun = type === "All" ? (count === 1 ? "activity" : "activities") : (count === 1 ? type : pluralType(type)).toLowerCase();
       apply.textContent = `See ${count} ${noun}`;
@@ -304,7 +316,7 @@ function openFilters() {
       syncTypeBar();
       drawResults();
     });
-  });
+  }, { close: false });
 }
 
 // Keep the activity bar in step when the type is changed from the Filters panel

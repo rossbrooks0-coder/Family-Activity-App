@@ -142,11 +142,11 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
 }
 .type-chip[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); font-weight: 600; }
 /* "All" is the default: no lasting outline, just a brief one when you come back to it */
-.type-chip[data-type="All"][aria-pressed="true"] { border-color: transparent; box-shadow: none; }
+.type-chip[data-type="All"][aria-pressed="true"] { border-color: transparent; box-shadow: none; color: var(--text-2); font-weight: 500; }
 .type-chip[data-type="All"].flash { animation: all-flash 1.4s var(--ease); }
 @keyframes all-flash {
-  0%, 70% { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-  100% { border-color: transparent; box-shadow: inset 0 0 0 1px transparent; }
+  0%, 70% { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); font-weight: 600; }
+  100% { border-color: transparent; box-shadow: inset 0 0 0 1px transparent; color: var(--text-2); font-weight: 500; }
 }
 .type-row + .trail-title { margin-top: 24px; }
 
@@ -416,13 +416,15 @@ body.explore-map .explore-sheet > :not(.sheet-grip):not(.search-wrap):not(.type-
 }
 .sheet-wrap.open .sheet-backdrop { opacity: 1; }
 .sheet-wrap.open .sheet { transform: none; }
-.sheet-handle { width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--line); }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 4px; }
+.sheet-handle { width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: var(--line); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 16px 0; }
+.sheet-clear { font-size: 16px; }
 .sheet-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .sheet-body { overflow-y: auto; padding: 4px 16px 20px; }
 .sheet-body .field-label:first-child { margin-top: 8px; }
 .sheet-note { margin: 4px 0 16px; color: var(--text-2); font-size: 15px; }
 .sheet-actions { position: sticky; bottom: -20px; display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; padding: 16px 0 20px; background: var(--bg); }
+.sheet-actions.single { grid-template-columns: 1fr; }
 
 #toast {
   position: fixed; left: 50%; bottom: calc(var(--nav-space) + 16px); z-index: 60;

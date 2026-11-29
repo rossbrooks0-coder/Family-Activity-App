@@ -120,7 +120,8 @@ function toast(msg) {
 }
 
 // ---------- Bottom sheet (panel that slides up) ----------
-function openSheet(title, bodyHTML, onMount) {
+// options.close: false leaves out the X (the sheet can still be swiped down or closed by tapping outside)
+function openSheet(title, bodyHTML, onMount, { close = true } = {}) {
   closeSheet();
   const t = $("#toast");
   if (t) t.classList.remove("show");
@@ -130,16 +131,50 @@ function openSheet(title, bodyHTML, onMount) {
     <div class="sheet-backdrop"></div>
     <section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="sheet-handle"></div>
-      <header class="sheet-head"><h2>${title}</h2><button class="icon-btn small" data-close aria-label="Close">${icon("x", 18)}</button></header>
+      <header class="sheet-head"><h2>${title}</h2>${close ? `<button class="icon-btn small" data-close aria-label="Close">${icon("x", 18)}</button>` : ""}</header>
       <div class="sheet-body">${bodyHTML}</div>
     </section>`;
   document.body.appendChild(wrap);
   document.body.classList.add("sheet-open");
   requestAnimationFrame(() => wrap.classList.add("open"));
   wrap.querySelector(".sheet-backdrop").addEventListener("click", closeSheet);
-  wrap.querySelector("[data-close]").addEventListener("click", closeSheet);
+  const x = wrap.querySelector("[data-close]");
+  if (x) x.addEventListener("click", closeSheet);
+  enableSheetSwipe(wrap.querySelector(".sheet"));
   if (onMount) onMount(wrap.querySelector(".sheet"));
   return wrap;
+}
+
+// Drag a sheet down to close it: from its top edge, or from anywhere once its contents are scrolled to the top
+function enableSheetSwipe(sheet) {
+  const body = sheet.querySelector(".sheet-body");
+  let startY = null, dy = 0, dragging = false, startTime = 0;
+  sheet.addEventListener("touchstart", (e) => {
+    const onTop = !body.contains(e.target) || body.scrollTop <= 0;
+    startY = onTop ? e.touches[0].clientY : null;
+    dy = 0; dragging = false; startTime = Date.now();
+  }, { passive: true });
+  sheet.addEventListener("touchmove", (e) => {
+    if (startY == null) return;
+    dy = e.touches[0].clientY - startY;
+    if (!dragging && dy > 8 && (body.scrollTop <= 0 || !body.contains(e.target))) dragging = true;
+    if (!dragging) return;
+    if (e.cancelable) e.preventDefault();
+    sheet.style.transition = "none";
+    sheet.style.transform = `translateY(${Math.max(0, dy)}px)`;
+  }, { passive: false });
+  sheet.addEventListener("touchend", () => {
+    if (!dragging) { startY = null; return; }
+    const fast = dy / Math.max(1, Date.now() - startTime) > 0.6;
+    sheet.style.transition = "";
+    if (dy > 120 || (fast && dy > 40)) {
+      sheet.style.transform = "translateY(100%)";
+      closeSheet();
+    } else {
+      sheet.style.transform = "";
+    }
+    startY = null; dragging = false;
+  });
 }
 function closeSheet() {
   const w = $(".sheet-wrap");

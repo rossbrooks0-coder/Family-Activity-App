@@ -24,11 +24,10 @@ const Explore = {
     const saved = Store.s.explore;
     if (!saved) return;
     if (saved.type === "All" || TYPES[saved.type]) this.type = saved.type;
-    if (saved.sort) this.sort = saved.sort;
+    if (SORT_OPTIONS.some((o) => o.value === saved.sort)) this.sort = saved.sort;
     if (saved.f) this.f = { ...this.f, ...saved.f };
   },
 };
-Explore.load();
 
 // Slider stops for the Filters panel (the last stop means "any")
 const TIME_STOPS = [30, 45, 60, 90, 120, 180, null];
@@ -36,12 +35,12 @@ const DIST_STOPS = [1, 2, 5, 10, 15, 20, 30, 50, null];
 const timeLabel = (m) => (m == null ? "Any length" : m < 60 ? `Up to ${m} mins` : `Up to ${m / 60 === Math.floor(m / 60) ? m / 60 : (m / 60).toFixed(1)} hr${m > 60 ? "s" : ""}`);
 const distLabel = (d) => (d == null ? "Any distance" : `Within ${d} ${Store.s.units === "miles" ? (d === 1 ? "mile" : "miles") : "km"}`);
 const SORT_OPTIONS = [
-  { value: "best",     label: "Suits my kids", icon: "users" },
-  { value: "nearest",  label: "Closest",       icon: "map-pin" },
-  { value: "shortest", label: "Shortest",      icon: "clock" },
+  { value: "best",     label: "Recommended",   icon: "sparkles" },
+  { value: "nearest",  label: "Nearby",        icon: "navigation" },
   { value: "popular",  label: "Most popular",  icon: "star" },
   { value: "newest",   label: "Newly added",   icon: "calendar" },
 ];
+Explore.load(); // after SORT_OPTIONS, which it checks the saved sort against
 
 function exploreResults() {
   const { q, f, sort, type } = Explore;
@@ -70,7 +69,6 @@ function exploreResults() {
   const sorters = {
     best: (a, b) => matchScore(b) - matchScore(a),
     nearest: (a, b) => (distanceKm(a) ?? 0) - (distanceKm(b) ?? 0),
-    shortest: (a, b) => a.durationMins - b.durationMins,
     popular: (a, b) => b.popularity - a.popularity,
     // places are listed in data.js oldest first, so later ones are newer
     newest: (a, b) => ACTIVITIES.indexOf(b) - ACTIVITIES.indexOf(a),
@@ -156,10 +154,13 @@ function setExploreMode(map, animate = true) {
 
 function drawResults() {
   const list = exploreResults();
-  const n = Explore.activeCount();
-  const sort = SORT_OPTIONS.find((o) => o.value === Explore.sort);
-  const noun = Explore.type === "All" ? (list.length === 1 ? "place" : "places") : (list.length === 1 ? Explore.type : pluralType(Explore.type)).toLowerCase();
-  $("#open-filters").classList.toggle("on", n > 0);
+  // A chosen activity counts as a filter; "All" is the default so it doesn't
+  const n = Explore.activeCount() + (Explore.type !== "All");
+  const sort = SORT_OPTIONS.find((o) => o.value === Explore.sort) || SORT_OPTIONS[0];
+  const one = list.length === 1;
+  const noun = Explore.type !== "All" ? (one ? Explore.type : pluralType(Explore.type)).toLowerCase()
+    : n ? (one ? "activity" : "activities")
+    : (one ? "place" : "places");
   $("#open-filters").setAttribute("aria-label", n ? `Filters (${n} on)` : "Filters");
   Explore.save();
   $("#result-line").innerHTML = `
@@ -169,7 +170,7 @@ function drawResults() {
     </div>`;
   $("#open-sort").addEventListener("click", openSort);
   const clear = $("#clear-filters");
-  if (clear) clear.addEventListener("click", () => { Explore.reset(); drawResults(); });
+  if (clear) clear.addEventListener("click", () => { Explore.reset(); Explore.type = "All"; syncTypeBar(); drawResults(); });
 
   const box = $("#results");
   box.innerHTML = list.length
@@ -219,7 +220,7 @@ function bindSlider(root, name, stops, label) {
 function openFilters() {
   const f = Explore.f;
   const hasRef = !!refPoint();
-  const activities = [{ value: "All", label: "All", icon: "list-filter" }, ...Object.keys(TYPES).map((t) => ({ value: t, label: pluralType(t), icon: TYPES[t] }))];
+  const activities = [{ value: "All", label: "All", icon: "layout-grid" }, ...Object.keys(TYPES).map((t) => ({ value: t, label: pluralType(t), icon: TYPES[t] }))];
   const highlights = Object.entries(HIGHLIGHTS).map(([value, h]) => ({ value, label: h.label, icon: h.icon }));
   const body = `
     <h3 class="field-label">Activity</h3>

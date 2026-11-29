@@ -197,12 +197,14 @@ function openSort() {
         ${icon(o.icon, 22)}<span>${o.label}${o.value === "nearest" && noLocation ? `<small>Turn on your location in Profile to use this</small>` : ""}</span>
       </button>`).join("")}
     </div>`, (sheet) => {
+    // Picking an option re-sorts the list behind but leaves the panel open;
+    // it closes by tapping outside or swiping it down
     $$("[data-sort]", sheet).forEach((b) => b.addEventListener("click", () => {
       Explore.sort = b.dataset.sort;
-      closeSheet();
+      $$("[data-sort]", sheet).forEach((x) => x.setAttribute("aria-pressed", x === b));
       drawResults();
     }));
-  });
+  }, { close: false });
 }
 
 // ---------- Filters panel ----------

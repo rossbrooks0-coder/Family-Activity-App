@@ -140,7 +140,7 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
   font-size: 15px; font-weight: 500;
   transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
-.type-chip[aria-pressed="true"] { background: var(--surface); border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); font-weight: 600; }
+.type-chip[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); font-weight: 600; }
 .type-row + .trail-title { margin-top: 24px; }
 
 /* ---------- Home top bar ---------- */
@@ -315,7 +315,7 @@ textarea.input { min-height: 96px; resize: vertical; border-radius: var(--r-card
 }
 .sort-option span { display: grid; gap: 2px; }
 .sort-option small { font-size: 13px; font-weight: 400; color: var(--muted); }
-.sort-option[aria-pressed="true"] { background: var(--surface); box-shadow: inset 0 0 0 2px var(--text); font-weight: 600; }
+.sort-option[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--text); font-weight: 600; }
 
 
 /* Sliders in the Filters panel */
@@ -341,7 +341,7 @@ textarea.input { min-height: 96px; resize: vertical; border-radius: var(--r-card
 .slider-field.disabled { opacity: 0.45; }
 
 /* ---------- Explore list over the map ---------- */
-:root { --peek: 92px; } /* how much of the list shows when it's slid down: grip + search bar */
+:root { --peek: 148px; } /* how much of the list shows when it's slid down: grip, search bar and activity bar */
 body.explore-mode .screen { padding: 0; }
 body.explore-mode .screen.enter { animation: none; }
 body.no-anim .explore-sheet, body.no-anim .sheet-grip { transition: none !important; }
@@ -363,9 +363,9 @@ body.explore-map .explore-sheet {
   box-shadow: 0 -4px 24px rgba(31, 27, 22, 0.14);
 }
 body.explore-map .sheet-grip { height: 24px; }
-/* While the map shows, only the search bar is visible in the docked list */
-.explore-sheet > :not(.sheet-grip):not(.search-wrap) { transition: opacity 300ms var(--ease); }
-body.explore-map .explore-sheet > :not(.sheet-grip):not(.search-wrap) { opacity: 0; pointer-events: none; }
+/* While the map shows, only the search bar and activity bar are visible in the docked list */
+.explore-sheet > :not(.sheet-grip):not(.search-wrap):not(.type-row) { transition: opacity 300ms var(--ease); }
+body.explore-map .explore-sheet > :not(.sheet-grip):not(.search-wrap):not(.type-row) { opacity: 0; pointer-events: none; }
 .map-locate {
   position: absolute; right: 16px; bottom: calc(var(--nav-space) + var(--peek) + 16px); z-index: 2;
   width: 48px; height: 48px; display: grid; place-items: center; padding: 0;

@@ -219,7 +219,7 @@ function bindSlider(root, name, stops, label) {
 function openFilters() {
   const f = Explore.f;
   const hasRef = !!refPoint();
-  const activities = [{ value: "All", label: "Any", icon: "layout-grid" }, ...Object.keys(TYPES).map((t) => ({ value: t, label: pluralType(t), icon: TYPES[t] }))];
+  const activities = [{ value: "All", label: "All", icon: "list-filter" }, ...Object.keys(TYPES).map((t) => ({ value: t, label: pluralType(t), icon: TYPES[t] }))];
   const highlights = Object.entries(HIGHLIGHTS).map(([value, h]) => ({ value, label: h.label, icon: h.icon }));
   const body = `
     <h3 class="field-label">Activity</h3>
@@ -231,9 +231,9 @@ function openFilters() {
     <h3 class="field-label">Suitable for age</h3>
     ${chipGroup("age", AGE_GROUPS.map((g) => ({ value: g.id, label: g.label })), [f.age], { multi: false })}
 
-    ${sliderHTML("time", "How long", TIME_STOPS, f.maxMins, timeLabel)}
+    ${sliderHTML("time", "Activity duration", TIME_STOPS, f.maxMins, timeLabel)}
 
-    ${sliderHTML("dist", "Distance", DIST_STOPS, hasRef ? f.maxDist : null, distLabel, !hasRef)}
+    ${sliderHTML("dist", "Distance from my location", DIST_STOPS, hasRef ? f.maxDist : null, distLabel, !hasRef)}
     ${hasRef ? "" : `<p class="muted small-text">Turn on your location in Profile to filter by distance</p>`}
 
     <h3 class="field-label">Facilities</h3>

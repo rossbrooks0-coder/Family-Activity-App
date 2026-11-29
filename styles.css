@@ -141,6 +141,13 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
   transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
 .type-chip[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); font-weight: 600; }
+/* "All" is the default: no lasting outline, just a brief one when you come back to it */
+.type-chip[data-type="All"][aria-pressed="true"] { border-color: transparent; box-shadow: none; }
+.type-chip[data-type="All"].flash { animation: all-flash 1.4s var(--ease); }
+@keyframes all-flash {
+  0%, 70% { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+  100% { border-color: transparent; box-shadow: inset 0 0 0 1px transparent; }
+}
 .type-row + .trail-title { margin-top: 24px; }
 
 /* ---------- Home top bar ---------- */

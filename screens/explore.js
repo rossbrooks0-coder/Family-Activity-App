@@ -11,8 +11,7 @@ const Explore = {
     // maxMins / maxDist: null means any
     this.f = { age: "any", maxMins: null, maxDist: null, facilities: [], highlights: [], free: false, rainy: false };
   },
-  activeCount() {
-    const f = this.f;
+  activeCount(f = this.f) {
     return f.facilities.length + f.highlights.length + (f.age !== "any") + (f.maxMins != null) + (f.maxDist != null) + f.free + f.rainy;
   },
   // Choices are kept on the phone, so they stay until the parent clears them
@@ -42,8 +41,9 @@ const SORT_OPTIONS = [
 ];
 Explore.load(); // after SORT_OPTIONS, which it checks the saved sort against
 
-function exploreResults() {
-  const { q, f, sort, type } = Explore;
+// state defaults to the current Explore choices; the Filters panel passes its unsaved choices to preview a count
+function exploreResults(state = Explore) {
+  const { q, f, sort, type } = state;
   const term = q.trim().toLowerCase();
   let list = ACTIVITIES.filter((a) => {
     if (term) {
@@ -119,8 +119,16 @@ function renderExplore(mapMode = false) {
   typeRow.scrollLeft = Explore.typeScroll;
   typeRow.addEventListener("scroll", () => { Explore.typeScroll = typeRow.scrollLeft; }, { passive: true });
   $$("[data-type]").forEach((b) => b.addEventListener("click", () => {
+    const was = Explore.type;
     Explore.type = b.dataset.type;
     $$("[data-type]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    // "All" is the default, so it only flashes its outline when you come back to it
+    if (b.dataset.type === "All" && was !== "All") {
+      b.classList.toggle("flash", false);
+      void b.offsetWidth; // restart the animation
+      b.classList.toggle("flash", true);
+      b.addEventListener("animationend", () => b.classList.toggle("flash", false), { once: true });
+    }
     drawResults();
   }));
   drawResults();
@@ -259,18 +267,39 @@ function openFilters() {
       syncTypeBar();
       drawResults();
     });
-    $("#f-apply", sheet).addEventListener("click", () => {
+    // What's picked in the panel right now (not applied until "See …" is tapped)
+    const read = () => {
       const other = chipValues(sheet, "other");
-      Explore.type = chipValues(sheet, "type")[0] || "All";
-      Explore.f = {
-        age: chipValues(sheet, "age")[0] || "any",
-        maxMins: time(),
-        maxDist: hasRef ? dist() : null,
-        facilities: chipValues(sheet, "facilities"),
-        highlights: chipValues(sheet, "highlights"),
-        free: other.includes("free"),
-        rainy: other.includes("rainy"),
+      return {
+        type: chipValues(sheet, "type")[0] || "All",
+        f: {
+          age: chipValues(sheet, "age")[0] || "any",
+          maxMins: time(),
+          maxDist: hasRef ? dist() : null,
+          facilities: chipValues(sheet, "facilities"),
+          highlights: chipValues(sheet, "highlights"),
+          free: other.includes("free"),
+          rainy: other.includes("rainy"),
+        },
       };
+    };
+    // The button says how many will show, e.g. "See 4 activities" or "See 2 trails"
+    const apply = $("#f-apply", sheet);
+    const preview = () => {
+      const { type, f } = read();
+      if (!Explore.activeCount(f) && type === "All") { apply.textContent = "Show results"; return; }
+      const count = exploreResults({ q: Explore.q, sort: Explore.sort, type, f }).length;
+      const noun = type === "All" ? (count === 1 ? "activity" : "activities") : (count === 1 ? type : pluralType(type)).toLowerCase();
+      apply.textContent = `See ${count} ${noun}`;
+    };
+    sheet.addEventListener("change", preview);
+    sheet.addEventListener("input", preview);
+    preview();
+
+    apply.addEventListener("click", () => {
+      const picked = read();
+      Explore.type = picked.type;
+      Explore.f = picked.f;
       closeSheet();
       syncTypeBar();
       drawResults();

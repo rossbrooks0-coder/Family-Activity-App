@@ -29,6 +29,7 @@ const HIGHLIGHTS = {
   streams:    { label: "Streams",        icon: "waves" },
   wildlife:   { label: "Wildlife",       icon: "bird" },
   farm:       { label: "Farm animals",   icon: "rabbit" },
+  playground: { label: "Playground",     icon: "ferris-wheel" },
 };
 
 // Types of activity, with the line icon for each
@@ -109,7 +110,7 @@ const ACTIVITIES = [
     bring: ["Scooter or balance bike", "Change of clothes for the splash area (summer)", "Bread-free duck food"],
     description: "A big, friendly city park with a fenced toddler playground, an adventure play area for older children and a café that does a great hot chocolate.",
     highlights: ["Fenced toddler zone", "Zip wire for older kids", "Duck pond"],
-    features: ["wildlife"],
+    features: ["wildlife", "playground"],
     reviews: [
       { name: "Priya", family: "Mum of 2 (1 & 4)", rating: 5, text: "Our go-to. Fenced area means I can actually drink my coffee!", date: "Nov 2026" },
       { name: "Lewis", family: "Grandad of 3", rating: 4, text: "Good café, clean changing room. Gets busy on Saturdays.", date: "Aug 2026" },
@@ -242,7 +243,7 @@ const ACTIVITIES = [
     bring: ["Wellies", "Hand wipes", "Coins for animal feed"],
     description: "Meet goats, lambs, pigs and ponies, then burn off energy in the big indoor barn play area. Feeding times are a highlight for little ones.",
     highlights: ["Animal feeding times", "Indoor barn play area", "Tractor rides at weekends"],
-    features: ["farm"],
+    features: ["farm", "playground"],
     reviews: [
       { name: "Kirsty", family: "Mum of 3 (1, 3 & 6)", rating: 5, text: "A whole day out. The indoor barn is great when it rains.", date: "Nov 2026" },
     ],
@@ -372,7 +373,7 @@ const ACTIVITIES = [
     bring: ["A pencil for the activity posts", "Scooter"],
     description: "A riverside path with interactive nature posts – spin, lift and spot your way along the trail – finishing at a playground and café.",
     highlights: ["Interactive nature posts", "Riverside playground", "Otter spotting (if you're lucky!)"],
-    features: ["streams", "wildlife"],
+    features: ["streams", "wildlife", "playground"],
     reviews: [
       { name: "Gemma", family: "Mum of 1 (3)", rating: 4, text: "Short and sweet, perfect for little legs.", date: "Oct 2026" },
     ],

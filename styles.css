@@ -406,13 +406,13 @@ body.explore-map.map-card-open .explore-sheet > .type-row { opacity: 0; pointer-
   background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
   box-shadow: 0 4px 16px rgba(31, 27, 22, 0.16);
 }
-.map-place .thumb { width: 56px; height: 56px; }
+.map-place .thumb { width: 68px; height: 68px; border-radius: 12px; }
 .map-place .row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .map-place strong { font-size: 16px; }
 .map-place small { color: var(--text-2); font-size: 13px; }
 .map-place strong, .map-place small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-status { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 32px; text-align: center; color: var(--text-2); }
-.map-pin {
+.leaflet-marker-icon.map-pin { /* beats Leaflet's own display: block */
   display: grid; place-items: center; border-radius: 50%;
   border: 1px solid var(--line); background: var(--surface); color: var(--text-2);
   box-shadow: 0 1px 3px rgba(31, 27, 22, 0.25);

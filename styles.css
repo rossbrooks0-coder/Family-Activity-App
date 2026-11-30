@@ -374,13 +374,14 @@ body.explore-map .sheet-grip { height: 24px; }
 body.explore-map .explore-sheet > :not(.sheet-grip):not(.search-wrap):not(.type-row) { opacity: 0; pointer-events: none; }
 /* While it's being dragged up, show the list underneath */
 body.explore-map .explore-sheet.dragging > :not(.sheet-grip):not(.search-wrap):not(.type-row) { opacity: 1; transition: none; }
-.map-locate {
+.map-locate, .map-layers {
   position: absolute; right: 16px; bottom: calc(var(--nav-space) + var(--peek) + 16px); z-index: 2;
   width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
   border: 0; border-radius: 50%; background: var(--surface); color: var(--accent);
   box-shadow: 0 2px 6px rgba(31, 27, 22, 0.15);
   transition: bottom 250ms var(--ease);
 }
+.map-layers { bottom: calc(var(--nav-space) + var(--peek) + 74px); }
 .map-card {
   position: absolute; left: 0; right: 0; bottom: calc(var(--nav-space) + var(--peek) + 12px); z-index: 3;
   opacity: 0; transform: translateY(16px); pointer-events: none;
@@ -390,6 +391,7 @@ body.explore-map .explore-sheet.dragging > :not(.sheet-grip):not(.search-wrap):n
 /* A place is picked: only the list's handle stays, the cards sit just above it */
 body.map-card-open { --peek: 24px; }
 body.map-card-open .map-locate { bottom: calc(var(--nav-space) + var(--peek) + 132px); }
+body.map-card-open .map-layers { bottom: calc(var(--nav-space) + var(--peek) + 190px); }
 body.explore-map.map-card-open .explore-sheet > .search-wrap,
 body.explore-map.map-card-open .explore-sheet > .type-row { opacity: 0; pointer-events: none; }
 .explore-sheet > .search-wrap, .explore-sheet > .type-row { transition: opacity 300ms var(--ease); }

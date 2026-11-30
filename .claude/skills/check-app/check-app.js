@@ -123,6 +123,12 @@ const check = (ok, what, detail = "") => {
       await p.mouse.click(30, 300); await p.waitForTimeout(500);
       check(!(await p.evaluate(() => document.body.classList.contains("map-card-open"))) && await p.$eval("#explore-sheet .search-wrap", (e) => getComputedStyle(e).opacity) === "1", "tapping the map closes the cards and brings the search bar back");
     }
+    // map style picker: four key-free looks, Mapbox hidden without a token, choice is remembered
+    await p.click("#map-layers"); await p.waitForTimeout(500);
+    check(await p.locator("[data-style]").count() === 4 && !(await p.locator("[data-style^=mapbox]").count()), "map style picker offers four looks and no Mapbox without a token");
+    await p.click("[data-style=satellite]"); await p.waitForTimeout(300);
+    check(await p.evaluate(() => Store.s.mapStyle === "satellite" && tileLayer._url.includes("arcgisonline")), "choosing Satellite switches the map and is remembered");
+    await p.click("[data-style=street]"); await p.mouse.click(30, 100); await p.waitForTimeout(500);
     await drag(80); await p.waitForTimeout(700);
     check(await p.evaluate(() => document.body.classList.contains("explore-map")), "a short drag springs back to the map");
     await drag(300); await p.waitForTimeout(800);

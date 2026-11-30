@@ -110,6 +110,14 @@ const check = (ok, what, detail = "") => {
     check(await p.evaluate(() => document.body.classList.contains("explore-map")), "a short drag springs back to the map");
     await drag(300); await p.waitForTimeout(800);
     check(await tab() === "explore", "dragging the list up returns to Explore");
+    await drag(-60); await p.waitForTimeout(700);
+    check(await tab() === "explore", "a short drag down at the top of Explore springs back");
+    await drag(-300); await p.waitForTimeout(800);
+    check(await tab() === "map" && (await p.evaluate(() => location.hash)) === "#/map", "dragging Explore down reveals the map");
+    await p.evaluate(() => { location.hash = "#/"; }); await p.waitForTimeout(700);
+    await p.evaluate(() => { document.querySelector("#explore-sheet").scrollTop = 400; });
+    await drag(-300); await p.waitForTimeout(700);
+    check(await tab() === "explore", "dragging down mid-list scrolls instead of opening the map");
 
     // ---- Other pages ----
     await p.goto(base + "#/activity/" + (await p.evaluate(() => ACTIVITIES[0].id))); await p.waitForTimeout(300);

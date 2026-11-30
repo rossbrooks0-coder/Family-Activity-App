@@ -101,37 +101,40 @@ function renderExplore(mapMode = false) {
 
   const sheet = $("#explore-sheet");
   $("#sheet-grip").addEventListener("click", () => { location.hash = "#/"; });
-  // On the map, the docked list follows your finger: drag it up to the top to get the list back
-  // (sideways drags are left alone so the activity bar can still scroll)
-  let start = null, dy = 0, dragging = false, startTime = 0;
+  // The list follows your finger between its two positions: on the map, drag it up to get the list back;
+  // at the top of the list, drag it down to reveal the map. Sideways drags are left for the activity bar.
+  let start = null, move = 0, dragging = false, startTime = 0;
   const docked = (px) => `translateY(max(0px, calc(100% - var(--nav-space) - var(--peek) - ${px}px)))`;
   sheet.addEventListener("touchstart", (e) => {
-    if (!Explore.mapMode) { start = null; return; }
-    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    dy = 0; dragging = false; startTime = Date.now();
+    start = Explore.mapMode || sheet.scrollTop <= 0 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    move = 0; dragging = false; startTime = Date.now();
   }, { passive: true });
   sheet.addEventListener("touchmove", (e) => {
     if (!start) return;
     const dx = e.touches[0].clientX - start.x;
-    dy = start.y - e.touches[0].clientY; // positive = up
+    const dy = start.y - e.touches[0].clientY; // positive = up
+    move = Explore.mapMode ? dy : -dy; // distance towards the other position
     if (!dragging) {
       if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) { start = null; return; } // sideways: let the activity bar scroll
       if (Math.abs(dy) < 8) return;
+      if (move < 0) { start = null; return; } // wrong way: let the list scroll normally
       dragging = true;
       sheet.classList.add("dragging");
+      if (!Explore.mapMode) ensureMap(); // so the map is there as the list slides away
     }
     if (e.cancelable) e.preventDefault();
     sheet.style.transition = "none";
-    sheet.style.transform = docked(Math.max(0, dy));
+    sheet.style.transform = Explore.mapMode ? docked(Math.max(0, move)) : `translateY(${Math.max(0, move)}px)`;
   }, { passive: false });
   sheet.addEventListener("touchend", () => {
     if (!dragging) { start = null; return; }
-    const fast = dy / Math.max(1, Date.now() - startTime) > 0.5;
-    const toTop = dy > window.innerHeight * 0.25 || (fast && dy > 40);
+    const fast = move / Math.max(1, Date.now() - startTime) > 0.5;
+    const flip = move > window.innerHeight * 0.25 || (fast && move > 40);
     sheet.style.transition = "";
     sheet.style.transform = "";
     sheet.classList.remove("dragging");
-    if (toTop) { Explore.listScroll = 0; setExploreMode(false); location.hash = "#/"; } // carries on up to the top, Explore lights up
+    if (flip && Explore.mapMode) { Explore.listScroll = 0; setExploreMode(false); location.hash = "#/"; } // carries on up, Explore lights up
+    else if (flip) { setExploreMode(true); location.hash = "#/map"; } // carries on down, Map lights up
     start = null; dragging = false;
   });
   // Typing a search brings the list back up, so the keyboard doesn't cover the docked bar

@@ -1,8 +1,65 @@
-// Map behind the Explore list: a real street map (OpenStreetMap, drawn with Leaflet)
+// Map behind the Explore list: a real map (several looks to choose from, drawn with Leaflet)
 // with a pin for each place in the current Explore results
 const MapView = { center: null, zoom: null, selected: null };
 let leafletMap = null;
 let pinLayer = null;
+let tileLayer = null;
+
+// The map looks a parent can choose between. The first four need no sign-up;
+// the Mapbox ones only appear once a token is added in config.js.
+const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+function mapStyles() {
+  const list = [
+    { id: "street", label: "Street", note: "OpenStreetMap",
+      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", opts: { maxZoom: 19, attribution: OSM_CREDIT } },
+    { id: "light", label: "Light", note: "Clean and calm, by CARTO",
+      url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+      opts: { maxZoom: 19, subdomains: "abcd", attribution: `${OSM_CREDIT} &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>` } },
+    { id: "terrain", label: "Terrain", note: "Hills and paths, by OpenTopoMap",
+      url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+      opts: { maxZoom: 17, subdomains: "abc", attribution: `${OSM_CREDIT}, <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a>` } },
+    { id: "satellite", label: "Satellite", note: "Aerial photos, by Esri",
+      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      opts: { maxZoom: 18, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" } },
+  ];
+  const token = (CONFIG.mapboxToken || "").trim();
+  if (token) {
+    const mb = (id, label, note, style) => ({
+      id, label, note,
+      url: `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(token)}`,
+      opts: { tileSize: 512, zoomOffset: -1, maxZoom: 20, attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> ' + OSM_CREDIT },
+    });
+    list.push(
+      mb("mapbox-streets", "Mapbox Streets", "Mapbox", "streets-v12"),
+      mb("mapbox-outdoors", "Mapbox Outdoors", "Mapbox, good for walks", "outdoors-v12"),
+      mb("mapbox-satellite", "Mapbox Satellite", "Mapbox", "satellite-streets-v12")
+    );
+  }
+  return list;
+}
+const currentMapStyle = () => { const all = mapStyles(); return all.find((m) => m.id === Store.s.mapStyle) || all[0]; };
+function applyMapStyle() {
+  if (!leafletMap) return;
+  if (tileLayer) leafletMap.removeLayer(tileLayer);
+  const m = currentMapStyle();
+  tileLayer = L.tileLayer(m.url, m.opts).addTo(leafletMap);
+  tileLayer.bringToBack();
+}
+function openMapStyles() {
+  const cur = currentMapStyle().id;
+  openSheet("Map style", `
+    <div class="sort-list">
+      ${mapStyles().map((m) => `<button type="button" class="sort-option" data-style="${m.id}" aria-pressed="${m.id === cur}">
+        ${icon("map", 22)}<span>${m.label}<small>${m.note}</small></span>
+      </button>`).join("")}
+    </div>`, (sheet) => {
+    $$("[data-style]", sheet).forEach((b) => b.addEventListener("click", () => {
+      Store.update((s) => { s.mapStyle = b.dataset.style; });
+      $$("[data-style]", sheet).forEach((x) => x.setAttribute("aria-pressed", x === b));
+      applyMapStyle();
+    }));
+  }, { close: false });
+}
 
 // Leaflet 1.9.4 (vendor/leaflet) is only loaded the first time the map is shown, so the list stays fast
 let leafletLoading = null;
@@ -27,11 +84,13 @@ const mapLayerHTML = () => `
   <div class="map-layer" id="map-layer">
     <div id="leaflet" class="leaflet-host" aria-label="Map of places"></div>
     <div class="map-status" id="map-status">Loading map…</div>
+    <button class="map-layers" id="map-layers" aria-label="Change map style">${icon("layers", 20)}</button>
     <button class="map-locate" id="locate" aria-label="Show my location">${icon("locate-fixed", 20)}</button>
     <div class="map-card" id="map-card"></div>
   </div>`;
 
 function bindMapLayer() {
+  $("#map-layers").addEventListener("click", openMapStyles);
   $("#locate").addEventListener("click", () => {
     const go = () => leafletMap && Store.s.coords && leafletMap.setView([Store.s.coords.lat, Store.s.coords.lng], 11);
     if (Store.s.coords) return go();
@@ -63,10 +122,8 @@ function setUpMap(host) {
   $("#map-status").hidden = true;
   leafletMap = L.map(host, { zoomControl: false, attributionControl: false });
   L.control.attribution({ position: "topright", prefix: false }).addTo(leafletMap);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-  }).addTo(leafletMap);
+  tileLayer = null;
+  applyMapStyle();
   pinLayer = L.layerGroup().addTo(leafletMap);
 
   const me = Store.s.coords;

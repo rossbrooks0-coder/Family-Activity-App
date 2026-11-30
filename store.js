@@ -9,6 +9,7 @@ const Store = (() => {
     needs: [],             // facility ids that matter, e.g. ["pushchair", "toilets"]
     coords: null,          // { lat, lng } last known position, refreshed each time the app opens
     units: "miles",
+    mapStyle: "street",    // which map look is shown on the Map screen
     saved: [],             // activity ids
     lists: [],             // [{ id, name, items: [activity ids] }]
     visits: [],            // [{ id: activity id, date: ISO string }]

@@ -5,46 +5,20 @@ let leafletMap = null;
 let pinLayer = null;
 let tileLayer = null;
 
-// The map looks a parent can choose between. The first four need no sign-up;
-// the Mapbox ones only appear once a token is added in config.js.
+// The map looks a parent can choose between, all from Mapbox (token in config.js)
 const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 function mapStyles() {
-  const list = [
-    { id: "street", label: "Street", note: "OpenStreetMap",
-      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", opts: { maxZoom: 19, attribution: OSM_CREDIT } },
-    { id: "light", label: "Light", note: "Clean and calm, by CARTO",
-      url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-      opts: { maxZoom: 19, subdomains: "abcd", attribution: `${OSM_CREDIT} &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>` } },
-    { id: "soft", label: "Soft", note: "Pale and minimal, by CARTO",
-      url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      opts: { maxZoom: 19, subdomains: "abcd", attribution: `${OSM_CREDIT} &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>` } },
-    { id: "outdoors", label: "Outdoors", note: "Parks, woods and paths, by Esri",
-      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-      opts: { maxZoom: 19, attribution: "Tiles &copy; Esri" } },
-    { id: "classic", label: "Classic", note: "Road-atlas style, by Esri",
-      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-      opts: { maxZoom: 19, attribution: "Tiles &copy; Esri" } },
-    { id: "terrain", label: "Terrain", note: "Hills and paths, by OpenTopoMap",
-      url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-      opts: { maxZoom: 17, subdomains: "abc", attribution: `${OSM_CREDIT}, <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a>` } },
-    { id: "satellite", label: "Satellite", note: "Aerial photos, by Esri",
-      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      opts: { maxZoom: 18, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" } },
+  const token = encodeURIComponent((CONFIG.mapboxToken || "").trim());
+  const mb = (id, label, note, style) => ({
+    id, label, note,
+    url: `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${token}`,
+    opts: { tileSize: 512, zoomOffset: -1, maxZoom: 20, attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> ' + OSM_CREDIT },
+  });
+  return [
+    mb("mapbox-streets", "Streets", "Mapbox", "streets-v12"),
+    mb("mapbox-outdoors", "Outdoors", "Mapbox, good for walks", "outdoors-v12"),
+    mb("mapbox-satellite", "Satellite", "Mapbox", "satellite-streets-v12"),
   ];
-  const token = (CONFIG.mapboxToken || "").trim();
-  if (token) {
-    const mb = (id, label, note, style) => ({
-      id, label, note,
-      url: `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(token)}`,
-      opts: { tileSize: 512, zoomOffset: -1, maxZoom: 20, attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> ' + OSM_CREDIT },
-    });
-    list.push(
-      mb("mapbox-streets", "Mapbox Streets", "Mapbox", "streets-v12"),
-      mb("mapbox-outdoors", "Mapbox Outdoors", "Mapbox, good for walks", "outdoors-v12"),
-      mb("mapbox-satellite", "Mapbox Satellite", "Mapbox", "satellite-streets-v12")
-    );
-  }
-  return list;
 }
 const currentMapStyle = () => { const all = mapStyles(); return all.find((m) => m.id === Store.s.mapStyle) || all[0]; };
 function applyMapStyle() {

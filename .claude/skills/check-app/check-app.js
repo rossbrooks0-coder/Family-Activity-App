@@ -123,13 +123,12 @@ const check = (ok, what, detail = "") => {
       await p.mouse.click(30, 300); await p.waitForTimeout(500);
       check(!(await p.evaluate(() => document.body.classList.contains("map-card-open"))) && await p.$eval("#explore-sheet .search-wrap", (e) => getComputedStyle(e).opacity) === "1", "tapping the map closes the cards and brings the search bar back");
     }
-    // map style picker: seven key-free looks, plus three Mapbox ones only when config.js has a token
+    // map style picker: the three Mapbox looks, and the choice is remembered
     await p.click("#map-layers"); await p.waitForTimeout(500);
-    const mapbox = await p.evaluate(() => (CONFIG.mapboxToken || "").trim() ? 3 : 0);
-    check(await p.locator("[data-style]").count() === 7 + mapbox && (await p.locator("[data-style^=mapbox]").count()) === mapbox, "map style picker offers the free looks, plus Mapbox when a token is set", `${7 + mapbox} expected`);
-    await p.click("[data-style=satellite]"); await p.waitForTimeout(300);
-    check(await p.evaluate(() => Store.s.mapStyle === "satellite" && tileLayer._url.includes("arcgisonline")), "choosing Satellite switches the map and is remembered");
-    await p.click("[data-style=street]"); await p.mouse.click(30, 100); await p.waitForTimeout(500);
+    check(await p.locator("[data-style]").count() === 3 && (await p.locator("[data-style^=mapbox]").count()) === 3, "map style picker offers the three Mapbox looks");
+    await p.click("[data-style=mapbox-satellite]"); await p.waitForTimeout(300);
+    check(await p.evaluate(() => Store.s.mapStyle === "mapbox-satellite" && tileLayer._url.includes("satellite-streets")), "choosing Satellite switches the map and is remembered");
+    await p.click("[data-style=mapbox-streets]"); await p.mouse.click(30, 100); await p.waitForTimeout(500);
     await drag(80); await p.waitForTimeout(700);
     check(await p.evaluate(() => document.body.classList.contains("explore-map")), "a short drag springs back to the map");
     await drag(300); await p.waitForTimeout(800);

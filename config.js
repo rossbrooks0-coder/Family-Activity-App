@@ -12,8 +12,7 @@ const CONFIG = {
   // Where "Send feedback" goes (same idea as above).
   feedbackEmail: "",
 
-  // Mapbox maps (optional). Paste a Mapbox "public" access token (starts with pk.) between the
-  // quotes and three Mapbox styles appear in the map style picker. Leave empty to hide them.
-  // Tip: in your Mapbox account, restrict the token to your app's web address so nobody else can use it.
+  // Mapbox public access token (starts with pk.) used for every map style. The map needs it.
+  // It's restricted in the Mapbox account to the app's web address, so nobody else can use it.
   mapboxToken: "pk.eyJ1Ijoicm9zc2Jyb29rczAiLCJhIjoiY214M2htODFmMDQ5bDMwc2hrbHM3M2xzYyJ9.coOFU7qSZgxZLM_oVRC-tQ",
 };

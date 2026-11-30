@@ -361,8 +361,8 @@ body.no-anim .explore-sheet, body.no-anim .sheet-grip { transition: none !import
   background: var(--bg);
   transition: transform 500ms var(--ease), border-radius 500ms var(--ease), box-shadow 500ms var(--ease), padding-top 500ms var(--ease);
 }
-.sheet-grip { display: block; width: 100%; height: 0; padding: 0; border: 0; background: none; overflow: hidden; transition: height 500ms var(--ease); }
-.sheet-grip span { display: block; width: 40px; height: 4px; margin: 10px auto 0; border-radius: 2px; background: var(--line); }
+.sheet-grip { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; height: 0; padding: 0; border: 0; background: none; overflow: hidden; transition: height 500ms var(--ease); }
+.sheet-grip span { display: block; } /* drawn by the .sheet-handle rule so both handles match */
 body.explore-map .explore-sheet {
   transform: translateY(calc(100% - var(--nav-space) - var(--peek)));
   overflow: hidden; padding-top: 0; border-radius: 24px 24px 0 0;
@@ -418,7 +418,7 @@ body.explore-map .explore-sheet.dragging > :not(.sheet-grip):not(.search-wrap):n
 }
 .sheet-wrap.open .sheet-backdrop { opacity: 1; }
 .sheet-wrap.open .sheet { transform: none; }
-.sheet-handle { width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: var(--line); }
+.sheet-handle, .sheet-grip span { width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: var(--line); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 16px 0; }
 .sheet-clear { font-size: 16px; }
 .sheet-head h2 { margin: 0; font-size: 18px; font-weight: 600; }

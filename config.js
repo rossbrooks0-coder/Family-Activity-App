@@ -15,5 +15,5 @@ const CONFIG = {
   // Mapbox maps (optional). Paste a Mapbox "public" access token (starts with pk.) between the
   // quotes and three Mapbox styles appear in the map style picker. Leave empty to hide them.
   // Tip: in your Mapbox account, restrict the token to your app's web address so nobody else can use it.
-  mapboxToken: "",
+  mapboxToken: "pk.eyJ1Ijoicm9zc2Jyb29rczAiLCJhIjoiY214M2htODFmMDQ5bDMwc2hrbHM3M2xzYyJ9.coOFU7qSZgxZLM_oVRC-tQ",
 };

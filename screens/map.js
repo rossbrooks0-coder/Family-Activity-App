@@ -74,7 +74,10 @@ function setUpMap(host) {
   else if (me) leafletMap.setView([me.lat, me.lng], 9);
   else leafletMap.fitBounds(L.latLngBounds(ACTIVITIES.map((a) => [a.lat, a.lng])), { padding: [40, 40] });
 
-  leafletMap.on("moveend", () => { MapView.center = leafletMap.getCenter(); MapView.zoom = leafletMap.getZoom(); });
+  leafletMap.on("moveend", () => {
+    MapView.center = leafletMap.getCenter(); MapView.zoom = leafletMap.getZoom();
+    if (MapView.selected) drawCards(); // the strip follows what's in view
+  });
   leafletMap.on("click", () => selectPlace(null));
   drawPins(exploreResults());
   selectPlace(MapView.selected);
@@ -98,24 +101,51 @@ function drawPins(list) {
   });
 }
 
+// Tapping a pin slides the search bar away and shows a strip of cards for the places in view,
+// left to right as on the map; swiping the strip moves the highlight to the next pin
 function selectPlace(id, redraw = true) {
   MapView.selected = id;
   const box = $("#map-card");
   if (!box) return;
-  const a = id && byId(id);
-  $("#map-layer").classList.toggle("has-card", !!a);
-  if (!a) { box.classList.remove("show"); if (redraw) drawPins(exploreResults()); return; }
-  const dist = formatDistance(distanceKm(a));
-  box.innerHTML = `
-    <a class="map-place" href="#/activity/${a.id}">
-      ${thumbHTML(TYPES[a.type])}
-      <span class="row-text">
-        <small>${esc(a.type)}</small>
-        <strong>${esc(a.name)}</strong>
-        <small>${esc(a.location)}${dist ? ` · ${dist}` : ""} · ${esc(a.duration)}</small>
-      </span>
-      ${icon("chevron-right", 18, "chev")}
-    </a>`;
+  document.body.classList.toggle("map-card-open", !!byId(id));
+  if (!byId(id)) { box.classList.remove("show"); if (redraw) drawPins(exploreResults()); return; }
+  drawCards();
   box.classList.add("show");
   if (redraw) drawPins(exploreResults());
+}
+
+function drawCards() {
+  const box = $("#map-card");
+  const bounds = leafletMap && leafletMap.getBounds();
+  const list = exploreResults()
+    .filter((a) => a.id === MapView.selected || (bounds && bounds.contains([a.lat, a.lng])))
+    .sort((a, b) => a.lng - b.lng);
+  box.innerHTML = `<div class="map-cards" id="map-cards">${list.map((a) => {
+    const dist = formatDistance(distanceKm(a));
+    const saved = isSaved(a.id);
+    return `<div class="map-place-wrap" data-id="${a.id}">
+      <a class="map-place" href="#/activity/${a.id}">
+        ${thumbHTML(TYPES[a.type])}
+        <span class="row-text">
+          <small>${esc(a.type)}</small>
+          <strong>${esc(a.name)}</strong>
+          <small>${esc(a.location)}${dist ? ` · ${dist}` : ""} · ${esc(a.duration)}</small>
+        </span>
+      </a>
+      <button type="button" class="card-save map-save" data-save="${a.id}" aria-pressed="${saved}" aria-label="${saved ? "Remove " + esc(a.name) + " from saved" : "Save " + esc(a.name)}">${icon("heart", 20)}</button>
+    </div>`;
+  }).join("")}</div>`;
+  const strip = $("#map-cards");
+  const centre = (c) => c.offsetLeft + c.offsetWidth / 2;
+  const on = strip.querySelector(`[data-id="${MapView.selected}"]`);
+  if (on) strip.scrollLeft = centre(on) - strip.clientWidth / 2;
+  let settle;
+  strip.addEventListener("scroll", () => {
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      const mid = strip.scrollLeft + strip.clientWidth / 2;
+      const near = [...strip.children].reduce((a, b) => (Math.abs(centre(b) - mid) < Math.abs(centre(a) - mid) ? b : a));
+      if (near.dataset.id !== MapView.selected) { MapView.selected = near.dataset.id; drawPins(exploreResults()); }
+    }, 120);
+  }, { passive: true });
 }

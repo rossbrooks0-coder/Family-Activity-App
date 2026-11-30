@@ -180,6 +180,7 @@ function setExploreMode(map, animate = true) {
   Explore.mapMode = map;
   document.body.classList.toggle("no-anim", !animate);
   if (map) sheet.scrollTo({ top: 0 });
+  else if (MapView.selected) selectPlace(null);
   document.body.classList.toggle("explore-map", map);
   UI.setTab(map ? "map" : "explore");
   if (map) ensureMap();

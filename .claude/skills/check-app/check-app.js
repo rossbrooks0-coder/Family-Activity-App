@@ -105,6 +105,23 @@ const check = (ok, what, detail = "") => {
     if (await pin.isVisible()) {
       await p.locator('.map-pin[title="Riverside Meadows Park"]').click(); await p.waitForTimeout(400);
       check(await p.isVisible("#map-card .map-place"), "tapping a pin shows its card");
+      await p.waitForTimeout(400);
+      check(await p.$eval("#explore-sheet .search-wrap", (e) => getComputedStyle(e).opacity) === "0", "the search bar slides away while a card is open");
+      const strip = await p.evaluate(() => {
+        const b = leafletMap.getBounds();
+        const inView = exploreResults().filter((a) => b.contains([a.lat, a.lng])).length;
+        const cards = [...document.querySelectorAll(".map-place-wrap")].map((c) => c.dataset.id);
+        return { inView, cards };
+      });
+      check(strip.cards.length === strip.inView && strip.cards.includes("riverside-meadows"), "the card strip holds exactly the places in view", `${strip.cards.length} cards, ${strip.inView} in view`);
+      if (strip.cards.length > 1) {
+        const other = strip.cards.find((id) => id !== "riverside-meadows");
+        await p.evaluate((id) => { const s = document.querySelector("#map-cards"), c = s.querySelector(`[data-id="${id}"]`); s.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - s.clientWidth / 2; }, other);
+        await p.waitForTimeout(500);
+        check(await p.evaluate(() => MapView.selected) === other && await p.locator(".map-pin.on").count() === 1, "swiping the strip moves the highlight to that place's pin");
+      }
+      await p.mouse.click(30, 300); await p.waitForTimeout(500);
+      check(!(await p.evaluate(() => document.body.classList.contains("map-card-open"))) && await p.$eval("#explore-sheet .search-wrap", (e) => getComputedStyle(e).opacity) === "1", "tapping the map closes the cards and brings the search bar back");
     }
     await drag(80); await p.waitForTimeout(700);
     check(await p.evaluate(() => document.body.classList.contains("explore-map")), "a short drag springs back to the map");

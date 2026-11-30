@@ -16,7 +16,7 @@ const UI = {
     this.nav.hidden = !nav;
     document.body.classList.toggle("no-nav", !nav);
     document.body.classList.toggle("no-top", !top);
-    document.body.classList.remove("explore-mode", "explore-map");
+    document.body.classList.remove("explore-mode", "explore-map", "map-card-open");
     this.setTab(tab);
     this.app.classList.remove("enter");
     void this.app.offsetWidth; // restart the fade-in animation

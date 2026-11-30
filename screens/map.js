@@ -12,7 +12,9 @@ function mapStyles() {
   const mb = (id, label, note, style) => ({
     id, label, note,
     url: `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/512/{z}/{x}/{y}@2x?access_token=${token}`,
-    opts: { tileSize: 512, zoomOffset: -1, maxZoom: 20, attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> ' + OSM_CREDIT },
+    // Browsers normally tell Mapbox only the site (rossbrooks0-coder.github.io), not the page; the token is locked
+    // to the full app address, so send the whole address or Mapbox refuses the map pictures
+    opts: { tileSize: 512, zoomOffset: -1, maxZoom: 20, referrerPolicy: "no-referrer-when-downgrade", attribution: '&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> ' + OSM_CREDIT },
   });
   return [
     mb("mapbox-streets", "Streets", "Mapbox", "streets-v12"),

@@ -5,10 +5,17 @@
         "source": "github",
         "repo": "heydamir/unslop"
       }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
     }
   },
   "enabledPlugins": {
-    "unslop@heydamir": true
+    "unslop@heydamir": true,
+    "ponytail@ponytail": true
   },
   "hooks": {
     "PostToolUse": [

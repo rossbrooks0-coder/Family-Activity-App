@@ -402,7 +402,7 @@ body.explore-map.map-card-open .explore-sheet > .type-row { opacity: 0; pointer-
 .map-save { top: 50%; right: 6px; transform: translateY(-50%); box-shadow: none; background: none; }
 .map-save:active { transform: translateY(-50%) scale(0.9); }
 .map-place {
-  display: flex; align-items: center; gap: 12px; padding: 12px 48px 12px 12px;
+  display: flex; align-items: center; gap: 12px; padding: 8px 48px 8px 8px;
   background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
   box-shadow: 0 4px 16px rgba(31, 27, 22, 0.16);
 }

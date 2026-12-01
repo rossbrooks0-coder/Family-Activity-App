@@ -166,18 +166,27 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
 .hint-count { font-weight: 600; }
 
 /* ---------- Cards ---------- */
-.card-list { display: grid; gap: 12px; }
+.card-list { display: grid; gap: 32px; }
 
-.card {
-  position: relative; display: block; overflow: hidden;
-  background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
-  transition: transform 150ms var(--ease);
+/* Place card: photo tile on top, details underneath on the page */
+.card { position: relative; display: block; }
+.card-photo { position: relative; aspect-ratio: 4 / 3; border-radius: 22px; overflow: hidden; background: var(--raised); transition: transform 150ms var(--ease); }
+.card:active .card-photo { transform: scale(0.98); }
+.card-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, 0.2), transparent 30%, transparent 75%, rgba(0, 0, 0, 0.22)); }
+.card-photos { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.card-photos::-webkit-scrollbar { display: none; }
+.card-photos img { flex: none; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; display: block; }
+.card-type {
+  position: absolute; left: 12px; top: 12px; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; color: #fff;
+  background: rgba(28, 32, 26, 0.34); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
-.card:active { transform: scale(0.98); }
+.card-dots { position: absolute; left: 0; right: 0; bottom: 12px; z-index: 1; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+.card-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.55); transition: width 200ms var(--ease), background 200ms var(--ease); }
+.card-dots i.on { width: 18px; background: #fff; }
 .photo-slot { aspect-ratio: 2 / 1; display: grid; place-items: center; background: var(--raised); color: var(--muted); }
-.card.compact .photo-slot { aspect-ratio: 16 / 9; }
 .card-save {
-  position: absolute; top: 12px; right: 12px; z-index: 1;
+  position: absolute; top: 12px; right: 12px; z-index: 2;
   width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; background: var(--surface); color: var(--text-2);
   box-shadow: 0 1px 3px rgba(31, 27, 22, 0.12);
@@ -186,11 +195,17 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
 .card-save:active { transform: scale(0.9); }
 .card-save[aria-pressed="true"] { color: var(--accent); }
 .card-save[aria-pressed="true"] svg { fill: currentColor; }
-.card-body { padding: 12px 16px 16px; }
+.card-body { padding: 12px 4px 0; }
+.card-rating { display: flex; align-items: center; gap: 4px; margin: 0 0 2px; font-size: 14px; color: var(--text-2); }
+.card-rating .star { color: #f2b544; }
+.card-rating .star svg { fill: currentColor; }
+.card-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 14px; color: var(--text-2); }
+.card-stats > span { display: inline-flex; align-items: center; gap: 5px; }
+.card-stats .ic { color: var(--muted); }
 .kicker { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
 .kicker .reason { color: var(--accent); font-weight: 500; }
 .kicker .reason::before { content: " · "; color: var(--muted); font-weight: 400; }
-.card-body h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.card-body h3 { margin: 0 0 4px; font-size: 20px; font-weight: 600; line-height: 1.25; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; font-size: 14px; color: var(--text-2); }
 .meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .meta .ic, .meta .dim { color: var(--muted); }
@@ -199,7 +214,7 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
 
 .removable { position: relative; }
 .remove-x {
-  position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%;
+  position: absolute; top: 12px; right: 12px; z-index: 2; width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center; border: 0; background: var(--surface); color: var(--text-2);
 }
 

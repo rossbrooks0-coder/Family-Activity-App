@@ -60,24 +60,41 @@ function tagsFor(a, max = 3) {
   return tags.slice(0, max + 1);
 }
 
-function cardHTML(a, { compact = false, reason = "", save = true } = {}) {
+// Place card: swipeable photos with the type and heart on top, details underneath
+function cardHTML(a, { save = true } = {}) {
   const dist = formatDistance(distanceKm(a));
   const saved = isSaved(a.id);
+  const photos = photosFor(a);
+  const rating = a.reviews.length ? (a.reviews.reduce((t, r) => t + r.rating, 0) / a.reviews.length).toFixed(1) : "";
+  const ages = a.ageMin === 0 && a.ageMax >= 12 ? "All ages" : `Ages ${a.ageMin}–${a.ageMax}`;
   return `
-    <a class="card${compact ? " compact" : ""}" href="#/activity/${a.id}">
-      ${photoSlotHTML(a, compact ? 24 : 28)}
+    <a class="card" href="#/activity/${a.id}">
+      <div class="card-photo">
+        <div class="card-photos" data-photos>${photos.map((src, i) =>
+          `<img src="${src}" alt="${i ? "" : "Photo of " + esc(a.name)}" loading="lazy" decoding="async">`).join("")}</div>
+        <span class="card-type">${icon(TYPES[a.type], 16)}${esc(a.type)}</span>
+        ${photos.length > 1 ? `<span class="card-dots" aria-hidden="true">${photos.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span>` : ""}
+      </div>
       ${save ? `<button type="button" class="card-save" data-save="${a.id}" aria-pressed="${saved}" aria-label="${saved ? "Remove " + esc(a.name) + " from saved" : "Save " + esc(a.name)}">${icon("heart", 20)}</button>` : ""}
       <div class="card-body">
-        <p class="kicker">${esc(a.type)}${reason ? `<span class="reason">${esc(reason)}</span>` : ""}</p>
+        ${rating ? `<p class="card-rating"><span class="star">${icon("star", 15)}</span>${rating}<span class="sr-only"> out of 5</span></p>` : ""}
         <h3>${esc(a.name)}</h3>
-        <p class="meta">
-          <span>${icon("map-pin", 16)}${esc(a.location)}${dist ? `<span class="dim"> · ${dist}</span>` : ""}</span>
+        <p class="card-stats">
+          <span>${icon("map-pin", 16)}${dist ? `${dist} away` : esc(a.location)}</span>
           <span>${icon("clock", 16)}${esc(a.duration)}</span>
+          <span>${icon("users", 16)}${ages}</span>
         </p>
-        <div class="tags">${tagsFor(a, compact ? 1 : 3).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
       </div>
     </a>`;
 }
+
+// Swiping a card's photos moves its dots along (scroll doesn't bubble, so listen on capture)
+document.addEventListener("scroll", (e) => {
+  const strip = e.target;
+  if (!strip.matches || !strip.matches("[data-photos]")) return;
+  const n = Math.round(strip.scrollLeft / strip.clientWidth);
+  strip.parentElement.querySelectorAll(".card-dots i").forEach((d, i) => d.classList.toggle("on", i === n));
+}, true);
 
 // Heart on a card: save or unsave without opening the place
 document.addEventListener("click", (e) => {

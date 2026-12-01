@@ -93,6 +93,14 @@ const check = (ok, what, detail = "") => {
     await heart.click(); await p.waitForTimeout(200);
     check(await heart.getAttribute("aria-pressed") === "true" && (await p.evaluate(() => location.hash)) === "#/", "heart saves without leaving Explore");
 
+    // ---- Card photos ----
+    const shown = await p.evaluate(() => { const i = document.querySelector(".card-photos img"); return i && i.complete && i.naturalWidth > 0; });
+    check(shown, "card shows a photo");
+    await p.evaluate(() => { const s = document.querySelector(".card-photos"); s.scrollLeft = s.clientWidth; });
+    await p.waitForTimeout(400);
+    const dot = await p.evaluate(() => [...document.querySelectorAll(".card")[0].querySelectorAll(".card-dots i")].findIndex((d) => d.classList.contains("on")));
+    check(dot === 1, "swiping a card's photos moves its dots", `dot ${dot + 1} lit`);
+
     // ---- Map ----
     await p.click('.bottom-nav a[data-tab="map"]'); await p.waitForTimeout(1500);
     const pins = await p.locator(".map-pin").count();

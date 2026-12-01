@@ -43,6 +43,15 @@ const TYPES = {
   Loch:   "sailboat",
 };
 const TYPE_ICONS = TYPES;
+
+// PLACEHOLDER PHOTOS – the same three photos stand in for every place until
+// real photos arrive. Give a place its own with  photos: ["photos/name.jpg", …]
+const PLACEHOLDER_PHOTOS = ["photos/forest-path.jpg", "photos/pine-trail.jpg", "photos/loch-path.jpg"];
+function photosFor(a) {
+  if (a.photos && a.photos.length) return a.photos;
+  const start = ACTIVITIES.indexOf(a) % PLACEHOLDER_PHOTOS.length; // vary which one shows first
+  return PLACEHOLDER_PHOTOS.slice(start).concat(PLACEHOLDER_PHOTOS.slice(0, start));
+}
 const pluralType = (t) => (t === "Beach" ? "Beaches" : t + "s");
 
 const SEASONS = {

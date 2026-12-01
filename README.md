@@ -38,3 +38,6 @@ d as they are.
 
 ## Run it on a computer
 From this folder run `python3 -m http.server 8000`, then open http://localhost:8000.
+
+## Photos
+Until real photos are added, every place shows the same three placeholder photos from `photos/`. To give a place its own, add `photos: ["photos/name.jpg", …]` to it in `data.js` and list the files in `sw.js`.

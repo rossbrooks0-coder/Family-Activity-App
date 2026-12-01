@@ -167,7 +167,7 @@ function drawCards() {
     const saved = isSaved(a.id);
     return `<div class="map-place-wrap" data-id="${a.id}">
       <a class="map-place" href="#/activity/${a.id}">
-        ${thumbHTML(TYPES[a.type])}
+        <img class="map-photo" src="${photosFor(a)[0]}" alt="" loading="lazy" decoding="async">
         <span class="row-text">
           <small>${esc(a.type)}</small>
           <strong>${esc(a.name)}</strong>

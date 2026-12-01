@@ -21,9 +21,9 @@ function renderDetail(id) {
     html: `
       <article class="detail">
         <div class="gallery" aria-label="Photos">
-          ${[0, 1, 2].map((i) => `<div class="photo-slot" role="img" aria-label="Photo ${i + 1} of ${esc(a.name)} to come">${icon(TYPES[a.type], 32)}</div>`).join("")}
+          ${photosFor(a).map((src, i) => `<img class="gallery-photo" src="${src}" alt="Photo ${i + 1} of ${esc(a.name)}"${i ? ' loading="lazy"' : ""} decoding="async">`).join("")}
         </div>
-        <div class="gallery-dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+        <div class="gallery-dots" aria-hidden="true">${photosFor(a).map((_, i) => `<span${i ? "" : ' class="on"'}></span>`).join("")}</div>
 
         <p class="kicker">${esc(a.type)}</p>
         <h2 class="detail-title">${esc(a.name)}</h2>

@@ -170,8 +170,7 @@ body.no-nav .screen { padding-bottom: calc(env(safe-area-inset-bottom) + 128px);
 
 /* Place card: photo tile on top, details underneath on the page */
 .card { position: relative; display: block; }
-.card-photo { position: relative; aspect-ratio: 4 / 3; border-radius: 22px; overflow: hidden; background: var(--raised); transition: transform 150ms var(--ease); }
-.card:active .card-photo { transform: scale(0.98); }
+.card-photo { position: relative; aspect-ratio: 4 / 3; border-radius: 22px; overflow: hidden; background: var(--raised); }
 .card-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, 0.2), transparent 30%, transparent 75%, rgba(0, 0, 0, 0.22)); }
 .card-photos { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .card-photos::-webkit-scrollbar { display: none; }
@@ -423,7 +422,7 @@ body.explore-map.map-card-open .explore-sheet > .type-row { opacity: 0; pointer-
   background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
   box-shadow: 0 4px 16px rgba(31, 27, 22, 0.16);
 }
-.map-place .thumb { width: 68px; height: 68px; border-radius: 12px; }
+.map-place .map-photo { width: 68px; height: 68px; flex: none; border-radius: 12px; object-fit: cover; background: var(--raised); }
 .map-place .row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .map-place strong { font-size: 16px; }
 .map-place small { color: var(--text-2); font-size: 13px; }
@@ -474,7 +473,7 @@ body.explore-map.map-card-open .explore-sheet > .type-row { opacity: 0; pointer-
   scroll-padding-inline: 16px; scrollbar-width: none;
 }
 .gallery::-webkit-scrollbar { display: none; }
-.gallery .photo-slot { aspect-ratio: 4 / 3; border-radius: var(--r-card); scroll-snap-align: start; }
+.gallery .gallery-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 22px; background: var(--raised); scroll-snap-align: start; }
 .gallery-dots { display: flex; justify-content: center; gap: 4px; margin: 12px 0 16px; }
 .gallery-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width 200ms var(--ease), background-color 200ms var(--ease); }
 .gallery-dots span.on { width: 16px; background: var(--text-2); }

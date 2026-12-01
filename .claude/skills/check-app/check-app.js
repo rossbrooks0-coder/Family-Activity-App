@@ -113,6 +113,7 @@ const check = (ok, what, detail = "") => {
     if (await pin.isVisible()) {
       await p.locator('.map-pin[title="Riverside Meadows Park"]').click(); await p.waitForTimeout(400);
       check(await p.isVisible("#map-card .map-place"), "tapping a pin shows its card");
+      check(await p.locator("#map-card .map-photo").count() > 0, "map cards show a photo");
       await p.waitForTimeout(400);
       check(await p.$eval("#explore-sheet .search-wrap", (e) => getComputedStyle(e).opacity) === "0", "the search bar slides away while a card is open");
       const strip = await p.evaluate(() => {
@@ -154,6 +155,7 @@ const check = (ok, what, detail = "") => {
     await p.goto(base + "#/activity/" + (await p.evaluate(() => ACTIVITIES[0].id))); await p.waitForTimeout(300);
     const placeName = await p.evaluate(() => ACTIVITIES[0].name);
     check((await p.textContent("#app")).includes(placeName), "a place page opens", placeName);
+    check(await p.evaluate(() => { const i = document.querySelector(".gallery-photo"); return !!i && i.complete && i.naturalWidth > 0; }), "place page shows photos");
     await shot("05-place");
     await p.click('.bottom-nav a[data-tab="saved"]'); await p.waitForTimeout(300);
     check(await p.locator(".card-list .card").count() >= 1, "Saved shows the saved place");

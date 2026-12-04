@@ -14,11 +14,14 @@ function renderDetail(id) {
   const kidsFit = kids.length ? (() => {
     const fits = kids.map((c) => ({ c, ok: ageOk(a, c.age) }));
     const yes = fits.filter((f) => f.ok);
-    const name = (c) => esc(c.name || "Your child");
-    const title = yes.length === kids.length
-      ? (kids.length === 1 ? `Good for ${name(kids[0])}` : kids.length === 2 ? "Good for both" : `Good for all ${kids.length}`)
-      : yes.length ? `Good for ${yes.length} of ${kids.length}`
-      : "Not for your kids yet";
+    const name = (c) => esc(c.name || "your child");
+    const join = (arr) => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
+    // Everyone: "Great for your family". Some: by name. None: when they're older (or younger)
+    const title = yes.length === kids.length ? "Great for your family"
+      : yes.length ? `Great for ${join(yes.map((f) => name(f.c)))}`
+      : kids.every((c) => c.age < a.ageMin) ? "One for when they’re older"
+      : kids.every((c) => c.age > a.ageMax) ? "Best for younger children"
+      : "Not quite right for your family";
     const said = fits.map((f) => `${name(f.c)}${f.ok ? "" : " (not a good fit)"}`).join(", ");
     return `
       <p class="pd-fit${yes.length ? "" : " none"}">

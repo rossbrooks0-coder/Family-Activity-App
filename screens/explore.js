@@ -212,10 +212,51 @@ function drawResults() {
   if (clear) clear.addEventListener("click", () => { Explore.reset(); Explore.type = "All"; syncTypeBar(); drawResults(); });
 
   const box = $("#results");
-  box.innerHTML = list.length
-    ? `<div class="card-list">${list.map((a) => cardHTML(a)).join("")}</div>`
-    : emptyHTML("search", "No places match", "Try another type, remove a filter or search for something else.");
+  if (!list.length) {
+    box.innerHTML = emptyHTML("search", "No places match", "Try another type, remove a filter or search for something else.");
+  } else {
+    let cards = $(".card-list", box);
+    if (!cards) { box.innerHTML = `<div class="card-list"></div>`; cards = $(".card-list", box); }
+    placeCards(cards, list);
+  }
   drawPins(list);
+}
+
+// Keep the cards already on screen and only add, remove or reorder what changed,
+// so photos don't reload (and flicker) each time a button is pressed
+const cardCache = new Map(); // activity id -> { key, el }
+function placeCards(container, list) {
+  const wanted = list.map((a) => {
+    const html = cardHTML(a);
+    // the heart is kept up to date on the card itself, so it doesn't count as a change
+    const key = html.replace(/ aria-pressed="(true|false)" aria-label="[^"]*"/, "");
+    let hit = cardCache.get(a.id);
+    if (!hit || hit.key !== key) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = html.trim();
+      hit = { key, el: tmp.firstElementChild };
+      hit.el.classList.add("card-new");
+      cardCache.set(a.id, hit);
+    } else {
+      const heart = $("[data-save]", hit.el);
+      if (heart) {
+        const on = isSaved(a.id);
+        heart.setAttribute("aria-pressed", on);
+        heart.setAttribute("aria-label", on ? `Remove ${a.name} from saved` : `Save ${a.name}`);
+      }
+    }
+    return hit.el;
+  });
+  const keep = new Set(wanted);
+  [...container.children].forEach((el) => { if (!keep.has(el)) el.remove(); });
+  // Only move a card if it isn't already in the right place
+  wanted.forEach((el, i) => {
+    if (container.children[i] !== el) container.insertBefore(el, container.children[i] || null);
+  });
+  // New cards fade in gently; once they've appeared they never fade again
+  requestAnimationFrame(() => $$(".card-new", container).forEach((el) => {
+    el.addEventListener("animationend", () => el.classList.remove("card-new"), { once: true });
+  }));
 }
 
 // ---------- Sort panel ----------

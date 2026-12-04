@@ -71,7 +71,7 @@ function cardHTML(a, { save = true } = {}) {
     <a class="card" href="#/activity/${a.id}">
       <div class="card-photo">
         <div class="card-photos" data-photos>${photos.map((src, i) =>
-          `<img src="${src}" alt="${i ? "" : "Photo of " + esc(a.name)}" loading="lazy" decoding="async">`).join("")}</div>
+          `<img src="${src}" alt="${i ? "" : "Photo of " + esc(a.name)}" loading="lazy" decoding="async" onload="this.classList.add('loaded')">`).join("")}</div>
         <span class="card-type">${icon(TYPES[a.type], 16)}${esc(a.type)}</span>
         ${photos.length > 1 ? `<span class="card-dots" aria-hidden="true">${photos.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span>` : ""}
       </div>

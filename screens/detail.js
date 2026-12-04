@@ -8,31 +8,24 @@ function renderDetail(id) {
   const hill = /steep/i.test(a.terrain.steepness) ? 3 : /gentle|ups|steps/i.test(a.terrain.steepness) ? 2 : 1;
   const tile = (ic, label, value, note = "", extra = "") =>
     `<div class="gk-tile"><span class="gk-ic">${icon(ic, 20)}</span><small>${label}</small><strong>${value}</strong>${note ? `<span class="gk-note">${note}</span>` : ""}${extra}</div>`;
-  // How the place suits each of your children: a small family panel, not just tags
+  // How the place suits your children: a small pill under the title with their initials
+  // (faded for any child it doesn't suit) and a short headline
   const kids = Store.s.children;
-  const words = ["", "one", "two", "three", "four", "five"];
   const kidsFit = kids.length ? (() => {
     const fits = kids.map((c) => ({ c, ok: ageOk(a, c.age) }));
-    const yes = fits.filter((f) => f.ok), no = fits.filter((f) => !f.ok);
+    const yes = fits.filter((f) => f.ok);
     const name = (c) => esc(c.name || "Your child");
-    const join = (arr) => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
-    const title = !no.length
-      ? (kids.length === 1 ? `A good fit for ${name(kids[0])}` : kids.length === 2 ? "A good fit for both of yours" : `A good fit for all ${words[kids.length] || kids.length} of yours`)
-      : yes.length ? `A good fit for ${join(yes.map((f) => name(f.c)))}`
-      : "Not ideal for your children";
-    const why = no.every((f) => f.c.age < a.ageMin) ? " a little young" : no.every((f) => f.c.age > a.ageMax) ? " a little old" : " outside the age range";
-    const note = !no.length
-      ? kids.map((c) => `${name(c)} ${ageLabel(c.age).toLowerCase()}`).join(" · ")
-      : yes.length
-        ? join(no.map((f) => name(f.c))) + (no.length > 1 ? " are" : " is") + why + ` (ages ${a.ageMin}–${a.ageMax})`
-        : `Best for ages ${a.ageMin}–${a.ageMax}`;
+    const title = yes.length === kids.length
+      ? (kids.length === 1 ? `Good for ${name(kids[0])}` : kids.length === 2 ? "Good for both" : `Good for all ${kids.length}`)
+      : yes.length ? `Good for ${yes.length} of ${kids.length}`
+      : "Not for your kids yet";
+    const said = fits.map((f) => `${name(f.c)}${f.ok ? "" : " (not a good fit)"}`).join(", ");
     return `
-      <div class="pd-family${yes.length ? "" : " none"}">
-        <span class="pd-faces">${fits.map((f, i) => `
-          <span class="pd-face t${i % 4}${f.ok ? "" : " no"}">${esc((f.c.name || "?").charAt(0).toUpperCase())}<i>${icon(f.ok ? "check" : "x", 10)}</i></span>`).join("")}
-        </span>
-        <span class="pd-family-text"><strong>${title}</strong><small>${note}</small></span>
-      </div>`;
+      <p class="pd-fit${yes.length ? "" : " none"}">
+        <span class="pd-faces" aria-hidden="true">${fits.map((f, i) =>
+          `<span class="pd-face t${i % 4}${f.ok ? "" : " no"}">${esc((f.c.name || "?").charAt(0).toUpperCase())}</span>`).join("")}</span>
+        <strong>${title}</strong><span class="sr-only">: ${said}</span>
+      </p>`;
   })() : "";
   const row = (ic, title, text, extra = "") =>
     `<div class="row">${icon(ic, 18)}<span class="row-text"><strong>${title}</strong>${text ? `<small>${text}</small>` : ""}${extra}</span></div>`;
@@ -76,11 +69,11 @@ function renderDetail(id) {
             <span>${esc(a.type)}</span><i>·</i>
             <span>${esc(a.location)}${dist ? `, ${dist} away` : ""}</span>
           </p>
+          ${kidsFit}
 
           <dl class="pd-stats" style="--cols:${stats.length}">
             ${stats.map(([v, l]) => `<div><dd>${esc(v)}</dd><dt>${l}</dt></div>`).join("")}
           </dl>
-          ${kidsFit}
 
           <div class="pd-about">
             <p class="prose clamp" id="about">${esc(a.description)}</p>

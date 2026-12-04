@@ -89,16 +89,10 @@ function renderDetail(id) {
             }).join("")}</div>`)}
 
           ${section("Good to know", `
-            <div class="gk-seasons" aria-label="Best seasons">
-              ${Object.keys(SEASONS).map((k) => {
-                const on = a.seasons.includes(k);
-                return `<span class="gk-season${on ? " on" : ""}">${icon(SEASONS[k].icon, 22)}<small>${SEASONS[k].label}</small><span class="sr-only">${on ? ", a good time to go" : ""}</span></span>`;
-              }).join("")}
-            </div>
             <div class="gk-grid">
-              ${tile(a.rainy ? "cloud-rain" : "sun", "Weather", a.rainy ? "Good when wet" : "Best when dry")}
-              ${tile("mountain", "Elevation", ["Flat", "Gentle", "Steep"][hill - 1], esc(a.terrain.steepness),
-                `<span class="gk-meter" aria-hidden="true">${[1, 2, 3].map((n) => `<i class="${n <= hill ? "on" : ""}" style="height:${4 + n * 4}px"></i>`).join("")}</span>`)}
+              ${/* Weather is framed as how to come prepared, never as a reason to stay home */ ""}
+              ${tile("cloud-rain", "Weather", a.rainy ? "Great in the rain" : "Bring waterproofs")}
+              ${tile("mountain", "Elevation", ["Flat", "Gentle", "Steep"][hill - 1])}
               ${tile("route", "Surface", esc(a.terrain.surface))}
               ${tile("baby", "Aged 0–3", esc(a.terrain.best))}
             </div>`)}

@@ -6,12 +6,32 @@ function renderDetail(id) {
   const avg = a.reviews.reduce((t, r) => t + r.rating, 0) / (a.reviews.length || 1);
   const ticked = Store.s.checklists[a.id] || [];
   const ageText = a.ageMin === 0 && a.ageMax === 12 ? "All ages, 0 to 12" : `Ages ${a.ageMin === 0 ? "under 1" : a.ageMin} to ${a.ageMax}`;
-  const kidsFit = Store.s.children.length
-    ? `<span class="fits">${Store.s.children.map((c) => {
-        const ok = ageOk(a, c.age);
-        return `<span class="fit ${ok ? "ok" : "no"}">${icon(ok ? "check" : "x", 14)}${esc(c.name || "Child")}, ${ageLabel(c.age).toLowerCase()}</span>`;
-      }).join("")}</span>`
-    : "";
+  // How the place suits each of your children: a small family panel, not just tags
+  const kids = Store.s.children;
+  const words = ["", "one", "two", "three", "four", "five"];
+  const kidsFit = kids.length ? (() => {
+    const fits = kids.map((c) => ({ c, ok: ageOk(a, c.age) }));
+    const yes = fits.filter((f) => f.ok), no = fits.filter((f) => !f.ok);
+    const name = (c) => esc(c.name || "Your child");
+    const join = (arr) => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1];
+    const title = !no.length
+      ? (kids.length === 1 ? `A good fit for ${name(kids[0])}` : kids.length === 2 ? "A good fit for both of yours" : `A good fit for all ${words[kids.length] || kids.length} of yours`)
+      : yes.length ? `A good fit for ${join(yes.map((f) => name(f.c)))}`
+      : "Not ideal for your children";
+    const why = no.every((f) => f.c.age < a.ageMin) ? " a little young" : no.every((f) => f.c.age > a.ageMax) ? " a little old" : " outside the age range";
+    const note = !no.length
+      ? kids.map((c) => `${name(c)} ${ageLabel(c.age).toLowerCase()}`).join(" · ")
+      : yes.length
+        ? join(no.map((f) => name(f.c))) + (no.length > 1 ? " are" : " is") + why + ` (ages ${a.ageMin}–${a.ageMax})`
+        : `Best for ages ${a.ageMin}–${a.ageMax}`;
+    return `
+      <div class="pd-family${yes.length ? "" : " none"}">
+        <span class="pd-faces">${fits.map((f, i) => `
+          <span class="pd-face t${i % 4}${f.ok ? "" : " no"}">${esc((f.c.name || "?").charAt(0).toUpperCase())}<i>${icon(f.ok ? "check" : "x", 10)}</i></span>`).join("")}
+        </span>
+        <span class="pd-family-text"><strong>${title}</strong><small>${note}</small></span>
+      </div>`;
+  })() : "";
   const row = (ic, title, text, extra = "") =>
     `<div class="row">${icon(ic, 18)}<span class="row-text"><strong>${title}</strong>${text ? `<small>${text}</small>` : ""}${extra}</span></div>`;
   const photos = photosFor(a);
@@ -50,7 +70,7 @@ function renderDetail(id) {
         <div class="pd-body">
           <h1 class="detail-title">${esc(a.name)}</h1>
           <p class="pd-meta">
-            ${a.reviews.length ? `<span class="pd-rating">${icon("star", 15)}${avg.toFixed(1)}<span class="muted">(${a.reviews.length})</span></span><i>·</i>` : ""}
+            ${a.reviews.length ? `<span class="pd-rating">${icon("star", 15)}${avg.toFixed(1)}</span><i>·</i>` : ""}
             <span>${esc(a.type)}</span><i>·</i>
             <span>${esc(a.location)}${dist ? `, ${dist} away` : ""}</span>
           </p>
@@ -68,16 +88,18 @@ function renderDetail(id) {
           ${section("Kids will love", `<ul class="pd-list">${a.highlights.map((h) => `<li>${icon("sparkles", 18)}<span>${esc(h)}</span></li>`).join("")}</ul>`)}
 
           ${section("Facilities", `
-            <div class="pd-chips">${have.map((k) => `<span class="pd-chip">${icon(FACILITIES[k].icon, 16)}${FACILITIES[k].label}</span>`).join("")}</div>
-            ${missing.length ? `<p class="pd-note">Not here: ${missing.map((k) => FACILITIES[k].label.toLowerCase()).join(", ")}</p>` : ""}`)}
+            <div class="pd-chips">${[...have, ...missing].map((k) => {
+              const on = have.includes(k);
+              return `<span class="pd-chip${on ? "" : " off"}">${icon(FACILITIES[k].icon, 16)}${FACILITIES[k].label}<span class="sr-only">${on ? "" : ", not available"}</span></span>`;
+            }).join("")}</div>`)}
 
           ${section("Good to know", `
             <div class="list-card">
               ${row(SEASONS[a.seasons[0]].icon, "Best seasons", a.seasons.map((s) => SEASONS[s].label).join(", "))}
               ${row("cloud-rain", a.rainy ? "Good on rainy days" : "Best on dry days", "")}
               ${row("route", "Surface", esc(a.terrain.surface))}
-              ${row("mountain", "Steepness", esc(a.terrain.steepness))}
-              ${row("baby", "Best with", esc(a.terrain.best))}
+              ${row("mountain", "Elevation", esc(a.terrain.steepness))}
+              ${row("baby", "Aged 0–3", esc(a.terrain.best))}
             </div>`)}
 
           ${section("Opening and cost", `
@@ -117,7 +139,6 @@ function renderDetail(id) {
       <div class="pd-actions">
         <a class="pill-btn primary" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.name + ", " + a.location + ", Scotland")}" target="_blank" rel="noopener">${icon("navigation", 18)}Directions</a>
         <button class="pill-btn" id="save" aria-pressed="${isSaved(a.id)}"></button>
-        <button class="pill-btn icon-only" id="add-list" aria-label="Add to list">${icon("list-plus", 20)}</button>
       </div>`,
   });
   document.body.classList.add("detail-mode");
@@ -132,6 +153,9 @@ function renderDetail(id) {
       more.textContent = open ? "Show less" : "Show more";
     });
   }
+
+  // Gallery dots follow your finger as the photos slide
+  followDots($(".gallery"), $$(".gallery-dots span"));
 
   // Save: the heart on the photo and the Save button stay in step
   const saveBtn = $("#save"), saveTop = $("#save-top");
@@ -154,7 +178,6 @@ function renderDetail(id) {
     else { try { await navigator.clipboard.writeText(location.href); toast("Link copied"); } catch { toast("Couldn't share on this device"); } }
   });
 
-  $("#add-list").addEventListener("click", () => openListPicker(a.id));
 
   $("#checklist").addEventListener("change", (e) => {
     const i = Number(e.target.dataset.i);

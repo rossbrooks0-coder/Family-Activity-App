@@ -88,12 +88,26 @@ function cardHTML(a, { save = true } = {}) {
     </a>`;
 }
 
-// Swiping a card's photos moves its dots along (scroll doesn't bubble, so listen on capture)
+// Photo dots glide with the swipe: each dot stretches as its photo slides into view
+function paintDots(strip, dots) {
+  if (!strip || !dots.length || !strip.clientWidth) return;
+  const pos = strip.scrollLeft / strip.clientWidth;
+  dots.forEach((d, i) => {
+    const t = Math.max(0, 1 - Math.abs(pos - i)); // 1 = this photo is fully showing
+    d.style.width = `${6 + 12 * t}px`;
+    d.style.opacity = String(0.55 + 0.45 * t);
+    d.classList.toggle("on", t > 0.5);
+  });
+}
+function followDots(strip, dots) {
+  if (!strip) return;
+  strip.addEventListener("scroll", () => paintDots(strip, dots), { passive: true });
+}
+// Cards on Explore and Saved: scroll doesn't bubble, so listen on capture
 document.addEventListener("scroll", (e) => {
   const strip = e.target;
   if (!strip.matches || !strip.matches("[data-photos]")) return;
-  const n = Math.round(strip.scrollLeft / strip.clientWidth);
-  strip.parentElement.querySelectorAll(".card-dots i").forEach((d, i) => d.classList.toggle("on", i === n));
+  paintDots(strip, [...strip.parentElement.querySelectorAll(".card-dots i")]);
 }, true);
 
 // Heart on a card: save or unsave without opening the place

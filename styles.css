@@ -27,9 +27,7 @@
   --r-control: 999px;  /* buttons, inputs and other controls are fully rounded */
   --r-card: 16px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Space for the phone's clock and battery. Installed on an iPhone's Home Screen, iOS can draw the
-     page under them while reporting no space, so keep a minimum there */
-  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-top: env(safe-area-inset-top, 0px); /* space for the phone's clock and battery */
   --nav-h: 60px;     /* height of the floating icon bar */
   --nav-gap: 16px;   /* space around the floating bar: the same below it as at its sides */
   --nav-space: calc(var(--nav-h) + var(--nav-gap)); /* bar plus the gap below it */
@@ -37,7 +35,6 @@
 }
 
 /* ---------- Base ---------- */
-html.ios-app { --safe-top: max(env(safe-area-inset-top, 0px), 50px); }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
@@ -491,7 +488,7 @@ body.detail-mode .screen.enter { animation: none; }
 .gallery-dots span { width: 6px; height: 6px; border-radius: 3px; background: #fff; opacity: 0.55; }
 .gallery-dots span.on { width: 18px; opacity: 1; }
 .pd-float {
-  position: fixed; left: 16px; right: 16px; top: calc(var(--safe-top) + 16px); z-index: 20;
+  position: fixed; left: 16px; right: 16px; top: calc(var(--safe-top) + 12px); z-index: 20;
   max-width: 528px; margin: 0 auto; pointer-events: none;
   display: flex; align-items: center; gap: 10px;
 }
@@ -591,7 +588,7 @@ body.detail-mode .screen.enter { animation: none; }
   transition: transform 150ms var(--ease);
 }
 .pill-btn:active { transform: scale(0.97); }
-.pill-btn.primary { flex: 1.4; background: var(--accent); color: #fff; }
+.pill-btn.primary { background: var(--accent); color: #fff; }
 .pill-btn.icon-only { flex: none; width: 48px; padding: 0; }
 .pill-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--text); }
 .pill-btn[aria-pressed="true"] svg { fill: currentColor; color: var(--accent); }

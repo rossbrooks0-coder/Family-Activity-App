@@ -1,6 +1,4 @@
 // Shared building blocks used by all the screens.
-// Opened from an iPhone's Home Screen: lets the page keep clear of the clock and battery
-if (navigator.standalone) document.documentElement.classList.add("ios-app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

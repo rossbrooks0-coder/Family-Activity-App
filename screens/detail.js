@@ -4,8 +4,10 @@ function renderDetail(id) {
   if (!a) return renderNotFound();
   const dist = formatDistance(distanceKm(a));
   const avg = a.reviews.reduce((t, r) => t + r.rating, 0) / (a.reviews.length || 1);
-  const ticked = Store.s.checklists[a.id] || [];
-  const ageText = a.ageMin === 0 && a.ageMax === 12 ? "All ages, 0 to 12" : `Ages ${a.ageMin === 0 ? "under 1" : a.ageMin} to ${a.ageMax}`;
+  // Good to know: how hilly it is, read from the description of the path (1 flat, 2 gentle, 3 steep)
+  const hill = /steep/i.test(a.terrain.steepness) ? 3 : /gentle|ups|steps/i.test(a.terrain.steepness) ? 2 : 1;
+  const tile = (ic, label, value, note = "", extra = "") =>
+    `<div class="gk-tile"><span class="gk-ic">${icon(ic, 20)}</span><small>${label}</small><strong>${value}</strong>${note ? `<span class="gk-note">${note}</span>` : ""}${extra}</div>`;
   // How the place suits each of your children: a small family panel, not just tags
   const kids = Store.s.children;
   const words = ["", "one", "two", "three", "four", "five"];
@@ -94,12 +96,18 @@ function renderDetail(id) {
             }).join("")}</div>`)}
 
           ${section("Good to know", `
-            <div class="list-card">
-              ${row(SEASONS[a.seasons[0]].icon, "Best seasons", a.seasons.map((s) => SEASONS[s].label).join(", "))}
-              ${row("cloud-rain", a.rainy ? "Good on rainy days" : "Best on dry days", "")}
-              ${row("route", "Surface", esc(a.terrain.surface))}
-              ${row("mountain", "Elevation", esc(a.terrain.steepness))}
-              ${row("baby", "Aged 0–3", esc(a.terrain.best))}
+            <div class="gk-seasons" aria-label="Best seasons">
+              ${Object.keys(SEASONS).map((k) => {
+                const on = a.seasons.includes(k);
+                return `<span class="gk-season${on ? " on" : ""}">${icon(SEASONS[k].icon, 22)}<small>${SEASONS[k].label}</small><span class="sr-only">${on ? ", a good time to go" : ""}</span></span>`;
+              }).join("")}
+            </div>
+            <div class="gk-grid">
+              ${tile(a.rainy ? "cloud-rain" : "sun", "Weather", a.rainy ? "Good when wet" : "Best when dry")}
+              ${tile("mountain", "Elevation", ["Flat", "Gentle", "Steep"][hill - 1], esc(a.terrain.steepness),
+                `<span class="gk-meter" aria-hidden="true">${[1, 2, 3].map((n) => `<i class="${n <= hill ? "on" : ""}" style="height:${4 + n * 4}px"></i>`).join("")}</span>`)}
+              ${tile("route", "Surface", esc(a.terrain.surface))}
+              ${tile("baby", "Aged 0–3", esc(a.terrain.best))}
             </div>`)}
 
           ${section("Opening and cost", `
@@ -112,11 +120,6 @@ function renderDetail(id) {
             <div class="list-card">
               ${row("square-parking", "Parking", esc(a.gettingThere.parking))}
               ${row("bus", "Public transport", esc(a.gettingThere.transport))}
-            </div>`)}
-
-          ${section("What to bring", `
-            <div class="list-card checklist" id="checklist">
-              ${a.bring.map((b, i) => `<label class="row check-row"><input type="checkbox" data-i="${i}" ${ticked.includes(i) ? "checked" : ""}/><span>${esc(b)}</span></label>`).join("")}
             </div>`)}
 
           ${section("Reviews", `
@@ -178,15 +181,6 @@ function renderDetail(id) {
     else { try { await navigator.clipboard.writeText(location.href); toast("Link copied"); } catch { toast("Couldn't share on this device"); } }
   });
 
-
-  $("#checklist").addEventListener("change", (e) => {
-    const i = Number(e.target.dataset.i);
-    Store.update((s) => {
-      const set = new Set(s.checklists[a.id] || []);
-      e.target.checked ? set.add(i) : set.delete(i);
-      s.checklists[a.id] = [...set];
-    });
-  });
 
   $("#write-review").addEventListener("click", () => toast("Reviews are coming soon"));
 

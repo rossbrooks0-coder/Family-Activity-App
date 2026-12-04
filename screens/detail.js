@@ -14,112 +14,138 @@ function renderDetail(id) {
     : "";
   const row = (ic, title, text, extra = "") =>
     `<div class="row">${icon(ic, 18)}<span class="row-text"><strong>${title}</strong>${text ? `<small>${text}</small>` : ""}${extra}</span></div>`;
+  const photos = photosFor(a);
+  const ages = a.ageMin === 0 && a.ageMax >= 12 ? "0–12" : `${a.ageMin}–${a.ageMax}`;
+  // Only show a length when the place has one (some are play parks rather than walks)
+  const len = /^\d/.test(a.distance) ? a.distance.match(/^[\d.]+\s*\w+/)[0] : "";
+  const lenNote = len ? (/loop|circular/i.test(a.distance) ? "Loop" : "Length") : "";
+  const stats = [
+    [a.duration, "Time"],
+    [ages, "Ages"],
+    [a.free ? "Free" : "Paid", "Cost"],
+    ...(len ? [[len, lenNote]] : []),
+  ];
+  const have = Object.keys(FACILITIES).filter((k) => a.facilities.includes(k));
+  const missing = Object.keys(FACILITIES).filter((k) => !a.facilities.includes(k));
+  const section = (title, body, extra = "") => `<section class="pd-section"><div class="pd-head"><h2>${title}</h2>${extra}</div>${body}</section>`;
 
   UI.screen({
     tab: "",
-    top: UI.backBar("", "#/", `<button class="icon-btn" id="share" aria-label="Share">${icon("share-2", 20)}</button>`),
+    nav: false,
     html: `
       <article class="detail">
-        <div class="gallery" aria-label="Photos">
-          ${photosFor(a).map((src, i) => `<img class="gallery-photo" src="${src}" alt="Photo ${i + 1} of ${esc(a.name)}"${i ? ' loading="lazy"' : ""} decoding="async">`).join("")}
-        </div>
-        <div class="gallery-dots" aria-hidden="true">${photosFor(a).map((_, i) => `<span${i ? "" : ' class="on"'}></span>`).join("")}</div>
-
-        <p class="kicker">${esc(a.type)}</p>
-        <h2 class="detail-title">${esc(a.name)}</h2>
-        <p class="detail-meta">${icon("map-pin", 16)}<span>${esc(a.location)}${dist ? ` · ${dist} away` : ""}</span></p>
-        <p class="detail-meta"><span class="stars" aria-hidden="true">${stars(avg)}</span><span>${avg.toFixed(1)} from ${a.reviews.length} review${a.reviews.length === 1 ? "" : "s"}</span></p>
-
-        <dl class="facts">
-          <div><dt>Time</dt><dd>${esc(a.duration)}</dd></div>
-          <div><dt>Distance</dt><dd>${esc(a.distance)}</dd></div>
-          <div><dt>Cost</dt><dd>${a.free ? "Free" : "Paid"}</dd></div>
-        </dl>
-
-        <div class="actions">
-          <button class="btn btn-secondary" id="save" aria-pressed="${isSaved(a.id)}"></button>
-          <button class="btn btn-secondary" id="add-list">${icon("list-plus", 18)}Add to list</button>
-          <a class="btn btn-primary wide" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.name + ", " + a.location + ", Scotland")}" target="_blank" rel="noopener">${icon("navigation", 18)}Directions</a>
+        <div class="pd-hero">
+          <div class="gallery" aria-label="Photos">
+            ${photos.map((src, i) => `<img class="gallery-photo" src="${src}" alt="Photo ${i + 1} of ${esc(a.name)}"${i ? ' loading="lazy"' : ""} decoding="async">`).join("")}
+          </div>
+          ${photos.length > 1 ? `<div class="gallery-dots" aria-hidden="true">${photos.map((_, i) => `<span${i ? "" : ' class="on"'}></span>`).join("")}</div>` : ""}
+          <div class="pd-float">
+            <button class="glass-btn" id="back" data-fallback="#/" aria-label="Back">${icon("arrow-left", 20)}</button>
+            <span class="spacer"></span>
+            <button class="glass-btn" id="share" aria-label="Share">${icon("share-2", 20)}</button>
+            <button class="glass-btn" id="save-top" aria-pressed="${isSaved(a.id)}" aria-label="Save">${icon("heart", 20)}</button>
+          </div>
         </div>
 
-        ${trailTitle("About")}
-        <p class="prose">${esc(a.description)}</p>
+        <div class="pd-body">
+          <h1 class="detail-title">${esc(a.name)}</h1>
+          <p class="pd-meta">
+            ${a.reviews.length ? `<span class="pd-rating">${icon("star", 15)}${avg.toFixed(1)}<span class="muted">(${a.reviews.length})</span></span><i>·</i>` : ""}
+            <span>${esc(a.type)}</span><i>·</i>
+            <span>${esc(a.location)}${dist ? `, ${dist} away` : ""}</span>
+          </p>
 
-        ${trailTitle("Kids will love")}
-        <ul class="bullets">${a.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
+          <dl class="pd-stats" style="--cols:${stats.length}">
+            ${stats.map(([v, l]) => `<div><dd>${esc(v)}</dd><dt>${l}</dt></div>`).join("")}
+          </dl>
+          ${kidsFit}
 
-        ${trailTitle("Good for")}
-        <div class="list-card">
-          ${row("users", ageText, "", kidsFit)}
-          ${row(SEASONS[a.seasons[0]].icon, "Best seasons", a.seasons.map((s) => SEASONS[s].label).join(", "))}
-          ${row("cloud-rain", a.rainy ? "Good on rainy days" : "Best on dry days", "")}
+          <div class="pd-about">
+            <p class="prose clamp" id="about">${esc(a.description)}</p>
+            <button class="btn-link inline" id="more" hidden>Show more</button>
+          </div>
+
+          ${section("Kids will love", `<ul class="pd-list">${a.highlights.map((h) => `<li>${icon("sparkles", 18)}<span>${esc(h)}</span></li>`).join("")}</ul>`)}
+
+          ${section("Facilities", `
+            <div class="pd-chips">${have.map((k) => `<span class="pd-chip">${icon(FACILITIES[k].icon, 16)}${FACILITIES[k].label}</span>`).join("")}</div>
+            ${missing.length ? `<p class="pd-note">Not here: ${missing.map((k) => FACILITIES[k].label.toLowerCase()).join(", ")}</p>` : ""}`)}
+
+          ${section("Good to know", `
+            <div class="list-card">
+              ${row(SEASONS[a.seasons[0]].icon, "Best seasons", a.seasons.map((s) => SEASONS[s].label).join(", "))}
+              ${row("cloud-rain", a.rainy ? "Good on rainy days" : "Best on dry days", "")}
+              ${row("route", "Surface", esc(a.terrain.surface))}
+              ${row("mountain", "Steepness", esc(a.terrain.steepness))}
+              ${row("baby", "Best with", esc(a.terrain.best))}
+            </div>`)}
+
+          ${section("Opening and cost", `
+            <div class="list-card">
+              ${row("clock", "Opening", esc(a.opening))}
+              ${row("banknote", "Cost", esc(a.price))}
+            </div>`)}
+
+          ${section("Getting there", `
+            <div class="list-card">
+              ${row("square-parking", "Parking", esc(a.gettingThere.parking))}
+              ${row("bus", "Public transport", esc(a.gettingThere.transport))}
+            </div>`)}
+
+          ${section("What to bring", `
+            <div class="list-card checklist" id="checklist">
+              ${a.bring.map((b, i) => `<label class="row check-row"><input type="checkbox" data-i="${i}" ${ticked.includes(i) ? "checked" : ""}/><span>${esc(b)}</span></label>`).join("")}
+            </div>`)}
+
+          ${section("Reviews", `
+            ${a.reviews.length ? `<div class="pd-score"><strong>${avg.toFixed(1)}</strong><span><span class="stars" aria-hidden="true">${stars(avg)}</span><small>${a.reviews.length} review${a.reviews.length === 1 ? "" : "s"} from parents</small></span></div>` : ""}
+            <div class="reviews">
+              ${a.reviews.map((r) => `
+                <figure class="review">
+                  <figcaption><span><strong>${esc(r.name)}</strong> · ${esc(r.family)}</span><span class="stars" aria-label="${r.rating} out of 5">${stars(r.rating)}</span></figcaption>
+                  <blockquote>${esc(r.text)}</blockquote>
+                </figure>`).join("")}
+              <button class="btn btn-secondary full" id="write-review">${icon("pencil", 18)}Write a review</button>
+            </div>`)}
+
+          <div class="been-box">
+            <div id="visit-info"></div>
+            <button class="btn btn-primary full" id="been">${icon("circle-check", 18)}We've been here</button>
+          </div>
         </div>
-
-        ${trailTitle("Facilities")}
-        <ul class="facility-list">
-          ${Object.keys(FACILITIES).map((k) => {
-            const has = a.facilities.includes(k);
-            return `<li class="${has ? "" : "missing"}">${icon(FACILITIES[k].icon, 18)}<span>${FACILITIES[k].label}</span><span class="sr-only">${has ? "available" : "not available"}</span></li>`;
-          }).join("")}
-        </ul>
-
-        ${trailTitle("The path")}
-        <div class="list-card">
-          ${row("route", "Surface", esc(a.terrain.surface))}
-          ${row("mountain", "Steepness", esc(a.terrain.steepness))}
-          ${row("baby", "Best with", esc(a.terrain.best))}
-        </div>
-
-        ${trailTitle("Opening times and cost")}
-        <div class="list-card">
-          ${row("clock", "Opening", esc(a.opening))}
-          ${row("banknote", "Cost", esc(a.price))}
-        </div>
-
-        ${trailTitle("Getting there")}
-        <div class="list-card">
-          ${row("square-parking", "Parking", esc(a.gettingThere.parking))}
-          ${row("bus", "Public transport", esc(a.gettingThere.transport))}
-        </div>
-
-        ${trailTitle("What to bring")}
-        <div class="list-card checklist" id="checklist">
-          ${a.bring.map((b, i) => `<label class="row check-row"><input type="checkbox" data-i="${i}" ${ticked.includes(i) ? "checked" : ""}/><span>${esc(b)}</span></label>`).join("")}
-        </div>
-
-        ${trailTitle("Parents say")}
-        <div class="reviews">
-          ${a.reviews.map((r) => `
-            <figure class="review">
-              <blockquote>${esc(r.text)}</blockquote>
-              <figcaption><span><strong>${esc(r.name)}</strong> · ${esc(r.family)}</span><span class="stars" aria-label="${r.rating} out of 5">${stars(r.rating)}</span></figcaption>
-            </figure>`).join("")}
-          <button class="btn btn-secondary full" id="write-review">${icon("pencil", 18)}Write a review</button>
-        </div>
-
-        <div class="been-box">
-          <div id="visit-info"></div>
-          <button class="btn btn-primary full" id="been">${icon("circle-check", 18)}We've been here</button>
-        </div>
-      </article>`,
+      </article>
+      <div class="pd-actions">
+        <a class="pill-btn primary" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.name + ", " + a.location + ", Scotland")}" target="_blank" rel="noopener">${icon("navigation", 18)}Directions</a>
+        <button class="pill-btn" id="save" aria-pressed="${isSaved(a.id)}"></button>
+        <button class="pill-btn icon-only" id="add-list" aria-label="Add to list">${icon("list-plus", 20)}</button>
+      </div>`,
   });
+  document.body.classList.add("detail-mode");
+  $("#back").addEventListener("click", () => goBack("#/"));
 
-  // Swipeable gallery dots
-  const gallery = $(".gallery");
-  gallery.addEventListener("scroll", () => {
-    const i = Math.round(gallery.scrollLeft / gallery.clientWidth);
-    $$(".gallery-dots span").forEach((d, n) => d.classList.toggle("on", n === i));
-  }, { passive: true });
+  // About: a few lines, with Show more if there's more to read
+  const about = $("#about"), more = $("#more");
+  if (about.scrollHeight > about.clientHeight + 2) {
+    more.hidden = false;
+    more.addEventListener("click", () => {
+      const open = about.classList.toggle("clamp") === false;
+      more.textContent = open ? "Show less" : "Show more";
+    });
+  }
 
-  // Save button
-  const saveBtn = $("#save");
+  // Save: the heart on the photo and the Save button stay in step
+  const saveBtn = $("#save"), saveTop = $("#save-top");
   const drawSave = () => {
     const on = isSaved(a.id);
     saveBtn.setAttribute("aria-pressed", on);
     saveBtn.innerHTML = `${icon("heart", 18)}${on ? "Saved" : "Save"}`;
+    saveTop.setAttribute("aria-pressed", on);
+    saveTop.setAttribute("aria-label", on ? "Remove from saved" : "Save");
   };
   drawSave();
-  saveBtn.addEventListener("click", () => { const on = toggleSaved(a.id); drawSave(); toast(on ? "Saved" : "Removed from saved"); });
+  const flip = () => { const on = toggleSaved(a.id); drawSave(); toast(on ? "Saved" : "Removed from saved"); };
+  saveBtn.addEventListener("click", flip);
+  saveTop.addEventListener("click", flip);
 
   // Share
   $("#share").addEventListener("click", async () => {

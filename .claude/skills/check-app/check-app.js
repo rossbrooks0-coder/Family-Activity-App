@@ -156,8 +156,14 @@ const check = (ok, what, detail = "") => {
     const placeName = await p.evaluate(() => ACTIVITIES[0].name);
     check((await p.textContent("#app")).includes(placeName), "a place page opens", placeName);
     check(await p.evaluate(() => { const i = document.querySelector(".gallery-photo"); return !!i && i.complete && i.naturalWidth > 0; }), "place page shows photos");
+    check(await p.isVisible(".pd-actions") && !(await p.isVisible(".bottom-nav")), "place page shows its action bar instead of the icon bar");
+    await p.click("#save-top");
+    check((await p.textContent("#save")).includes("Saved"), "heart on the photo saves the place");
+    await p.click("#save-top");
     await shot("05-place");
-    await p.click('.bottom-nav a[data-tab="saved"]'); await p.waitForTimeout(300);
+    await p.click("#back"); await p.waitForTimeout(400);
+    check(await p.isVisible(".bottom-nav"), "Back leaves the place page and the icon bar returns");
+    await p.goto(base + "#/saved"); await p.waitForTimeout(300);
     check(await p.locator(".card-list .card").count() >= 1, "Saved shows the saved place");
     await p.click('.bottom-nav a[data-tab="profile"]'); await p.waitForTimeout(300);
     check(await tab() === "profile", "Profile opens from the bottom bar");
